@@ -17,3 +17,11 @@
 !/.github/
 !/.github/workflows/
 !/.github/workflows/*.yml
+!/LICENSE
+!/CONTRIBUTING.md
+!/SECURITY.md
+!/README.ur.md
+!/docs/
+!/docs/bolo.svg
+!/licenses/
+!/licenses/*.txt

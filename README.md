@@ -1,21 +1,102 @@
+![Bolo Urdu — Android voice dictation](docs/bolo.svg)
+
 # Bolo Urdu
 
-Urdu and English dictation on Android 10+ (ARM64). [Download the current APK](https://github.com/RazaOlakh/bolo-urdu/releases/latest) while signed in. Verify the file against SHA256SUMS.txt before installing. Keep your existing installation to retain settings.
+**Speak in Urdu, keep English names in English, and use the keyboard you already know.** Bolo turns speech into text you can paste into messages, notes and other apps. You can start offline without signing in.
 
-## Dictate
+**[Download the Android app](https://github.com/RazaOlakh/bolo-urdu/releases/latest)** · **[اردو میں مکمل رہنمائی](README.ur.md)** · [Report a problem](https://github.com/RazaOlakh/bolo-urdu/issues) · [Build from source](CONTRIBUTING.md)
 
-Choose the phone speech service, local Whisper Small or Groq Whisper Large V3. Allow microphone access and enable the overlay for the optional bubble. Tap to record, tap again to finish, then paste via your keyboard. Direct insertion requires compatible accessibility access. Clipboard mode works with Advanced Protection.
+Android 10 or newer · 64-bit ARM phones · Approximately 401 MB with the offline model · [MIT license](LICENSE)
 
-Offline recognition runs on the phone. Phone recognition may use the network. Groq mode sends audio after Stop, and optional AI correction sends text. Supply your own key in the app. A comparison of the last Groq dictation stays in memory for up to five minutes. Keyboard clipboard history is separate.
+> آج میں نے Carrefour اور Amazon پر Samsung Galaxy کی قیمت چیک کی ہے۔
 
-## Release from Windows
+This is an example of mixed Urdu and English. Recognition varies with pronunciation, background noise and the speech engine. Check names, prices and numbers before sending.
 
-Use PowerShell 7.3+, Git and authenticated GitHub CLI. The original build workstation signs locally. Keep the original bolo.p12 in %LOCALAPPDATA%/BoloUrduBuild and enter its password at the masked prompt. Never commit signing material or API keys.
+## Install on your phone
 
-The workstation needs %LOCALAPPDATA%/Temp/BoloKit with a jdk-17* folder, Android build tools in android-15, platform android-35/android.jar and offline/ containing runtime.aar (sherpa-onnx), its classes.jar, kotlin.jar, r8.jar, licenses/ and sherpa-onnx-whisper-small/ (small-encoder.int8.onnx, small-decoder.int8.onnx and small-tokens.txt). These dependencies are provisioned separately. Bundled notices are in assets/licenses.
+1. Open the **[latest release](https://github.com/RazaOlakh/bolo-urdu/releases/latest)** on your Android phone. Scroll down to **Assets** and expand it if needed.
+2. Tap the file ending in **.apk**. For version 1.19, choose **Bolo-Urdu-1.19.apk**. The ZIP and TAR files contain code for developers.
+3. Wait for the download to finish. Open **My Files → Downloads** or your browser’s downloads and tap the APK. [Optional file check](#verify-a-download).
+4. If Android asks whether this browser or file manager may install apps, review the source first. If you allow it, turn that permission back off after installation. Keep your phone’s security protections enabled. If installation is blocked by policy, stop there.
+5. Tap **Install**, then **Open**. For an update, install the new APK over the existing app to preserve settings.
 
-1. Increment versionName and versionCode in AndroidManifest.xml. Commit on main.
-2. Run `./release.ps1 -Notes "Describe the changes"`. It builds, tests, signs and uploads a draft, then dispatches the release workflow.
-3. Check [Actions](https://github.com/RazaOlakh/bolo-urdu/actions). The workflow reruns regression tests, validates the package, version and signing certificate, then attaches checksums and publishes. After an interrupted upload, inspect the draft assets and rerun the workflow with the existing tag once complete.
+## Your first message
 
-Source history starts with 1.19. The 1.11–1.18 archive contains historical APKs only.
+1. In Bolo, scroll to **Speech engine** and choose **Whisper Small · Offline**. The model comes with the app.
+2. Tap **Mic**. Allow microphone access while using the app. If the button still says **Mic**, tap it again.
+3. Wait for the microphone to be ready and say a short sentence. Try “آج میں نے Google Maps کھولا۔”
+4. Tap **Stop** and wait for the words to appear. Offline processing can take a moment.
+5. Tap **Copy**. In your messaging app, press and hold the text box and choose **Paste**. Review the message and send it yourself.
+6. Tap **Clear** in Bolo before starting a separate draft. Otherwise, new speech can be added to the existing text.
+
+## Use the floating bubble
+
+The bubble is a movable microphone shortcut. You can keep Samsung Keyboard or another keyboard.
+
+1. Tap **Enable bubble** in Bolo. If asked, allow **Appear on top** (also called **Display over other apps**) for Bolo Urdu. Return to Bolo. If necessary, tap **Enable bubble** again.
+2. Open a note and tap where you want to type. Keep the keyboard open so the bubble stays visible.
+3. Drag the waveform icon to a comfortable spot. Tap once to start speaking and again to stop. Stay in the same text box while Bolo finishes.
+4. When you see **Copied · Tap Paste**, tap the clipboard suggestion on the keyboard or press and hold the text box and choose **Paste**.
+
+**To hide it**, tap **Turn off bubble** in Bolo. Android may display an ongoing notification while the overlay is enabled.
+
+**Direct typing** is optional on compatible Android 13+ devices. If available, **Direct typing off · Set up** opens Accessibility settings. Review this powerful permission before enabling **Bolo Urdu – Direct typing**. If Advanced Protection blocks it, leave protection on and use Paste. In supported editors you can also select an existing word, choose **Bolo · Append** from the selection menu, dictate, then tap **Append** to add text after that word.
+
+## Choose a speech engine
+
+| Option | Where speech is processed | When to try it |
+| --- | --- | --- |
+| **Whisper Small · Offline** | On the phone | Private notes, no internet or no account. Speed depends on the phone. |
+| **Phone speech service** | Your phone’s speech provider may use its servers | Try this if offline recognition is slow. Urdu support depends on the provider. |
+| **Groq · Whisper Large V3 · Online** | Audio goes to Groq after you tap Stop | Compare recognition of mixed-language sentences. Requires internet and your own API key. |
+
+### Optional online setup
+
+An API key is a private credential that lets Bolo use your Groq account. Your provider’s usage limits and charges may apply.
+
+1. Sign in to the [Groq console](https://console.groq.com/keys), create a key and copy it in full, including `gsk_`.
+2. In Bolo, tap **Set Groq API key**, paste the key and choose **Save & select**. Check that the online engine is selected. Recordings in this mode are limited to 10 minutes.
+3. Try a short sentence first. **AI correction** additionally sends the transcript to Groq for editing. The checkbox saves automatically. Leave it off if you prefer the original recognition with local spelling rules.
+4. To remove the saved key, tap **Manage Groq API key → Remove**. Revoke compromised keys in the Groq console.
+
+The key is encrypted on the phone using Android Keystore. Clear the key from keyboard clipboard history after setup. Never post keys, private messages or recordings in a public issue.
+
+### Teach Bolo a spelling
+
+Scroll to **اپنی لغت** and add a new line to the existing list. Put the spelling Bolo produces on the left of the equals sign and your preferred spelling on the right.
+
+```text
+کارفور=Carrefour
+واٹس ایپ=WhatsApp
+```
+
+Tap **Save dictionary** and try the phrase again. Use specific phrases to avoid changing unrelated words. The dictionary changes written text after recognition.
+
+## Troubleshooting
+
+| What happened? | What to try |
+| --- | --- |
+| The bubble disappeared | Open the keyboard in a normal text field, check **Appear on top**, then try **Reset bubble position**. Closing the keyboard can cancel a recording. |
+| The words went to the clipboard | Tap **Paste**. This is expected when direct typing is unavailable. Keyboard history may keep a separate copy. |
+| The first word is missing | Wait for the ready message before you speak. Finish the last word before tapping **Stop**. |
+| A word changed during correction | Within 5 minutes, tap **Compare last dictation** after a Groq recording. Compare Whisper, AI, local rules and the final draft. Tap **Clear** in that dialog to discard the comparison. |
+| The internet is down or the key fails | Choose **Whisper Small · Offline**. The two Groq test buttons are optional and send sample text to Groq. |
+| Android says the package cannot be installed | Check Android version, ARM64 support and free space. A build signed by someone else cannot update the official app. Avoid uninstalling if you need your saved settings. |
+
+## Verify a download
+
+Each [release](https://github.com/RazaOlakh/bolo-urdu/releases) includes **SHA256SUMS.txt**. It lists a fingerprint for each APK. On Windows, open PowerShell in the download folder and run this command for version 1.19.
+
+```powershell
+Get-FileHash .\Bolo-Urdu-1.19.apk -Algorithm SHA256
+```
+
+Compare every character of the hash with the line for that file. Uppercase and lowercase are equivalent. If they differ, discard the download.
+
+## Open source
+
+[Contributing and building](CONTRIBUTING.md) · [Security reports](SECURITY.md) · [Release workflow](.github/workflows/release.yml)
+
+Bolo’s own code and documentation are available under the [MIT license](LICENSE). The APK includes [Whisper](licenses/Whisper.txt), [sherpa-onnx](licenses/Sherpa.txt), [ONNX Runtime](licenses/ONNXRuntime.txt) and [Kotlin](licenses/Kotlin.txt) under their respective licenses. Online services have separate terms.
+
+Source history starts with version 1.19. The [1.11–1.18 archive](https://github.com/RazaOlakh/bolo-urdu/releases/tag/archive-1.11-1.18) contains historical APKs only.

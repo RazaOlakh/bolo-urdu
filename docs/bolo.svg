@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="202" viewBox="0 0 960 202">
+ <title>Bolo Urdu — Android voice dictation</title>
+ <defs>
+  <linearGradient id="bg"><stop stop-color="#0c1c27"/><stop offset="1" stop-color="#12394b"/></linearGradient>
+  <linearGradient id="wave"><stop stop-color="#61e2c7"/><stop offset="1" stop-color="#a394ff"/></linearGradient>
+ </defs>
+ <rect width="960" height="202" rx="22" fill="url(#bg)"/>
+ <g fill="none" stroke-linecap="round">
+  <circle cx="106" cy="101" r="60" stroke="url(#wave)" stroke-width="4"/>
+  <path d="M73 94v14 M89 81v40 M106 68v66 M123 81v40 M139 94v14" stroke="url(#wave)" stroke-width="8"/>
+  <path d="M628 97v8 M645 88v26 M662 72v58 M679 87v28 M696 93v16 M713 75v52 M730 51v100 M747 30v142 M764 62v78 M781 90v22 M798 80v42 M815 66v70 M832 49v104 M849 72v58 M866 88v26 M883 94v14 M900 98v6" stroke="url(#wave)" stroke-width="7"/>
+ </g>
+ <g font-family="Segoe UI,Arial,sans-serif"><text x="202" y="106" font-size="68" font-weight="700" fill="#ffffff">Bolo <tspan fill="#61e2c7">Urdu</tspan></text>
+ <text x="205" y="146" font-size="22" fill="#c1d9e4">Voice dictation for Android</text></g>
+</svg>

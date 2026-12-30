@@ -1,3 +1,5 @@
+#Requires -Version 7.3
+param([switch]$Development)
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 Set-Location $PSScriptRoot
@@ -30,14 +32,23 @@ Copy-Item "$off\licenses" "$b\assets\licenses" -Recurse
 Copy-Item "$model\small-encoder.int8.onnx","$model\small-decoder.int8.onnx","$model\small-tokens.txt" "$b\assets"
 jar uf0 "$b\plain.apk" -C $b lib -C $b assets
 & "$tools\zipalign.exe" -f -P 16 4 "$b\plain.apk" "$b\aligned.apk"
-$keyDir="$env:USERPROFILE\AppData\Local\BoloUrduBuild"
+$keyDir=if($Development){"$env:LOCALAPPDATA\BoloUrduDev"}else{"$env:USERPROFILE\AppData\Local\BoloUrduBuild"}
 New-Item -ItemType Directory -Force $keyDir | Out-Null
+$version=([xml](Get-Content AndroidManifest.xml -Raw)).manifest.versionName
+if($Development){
+ $key="$keyDir\development.p12"
+ $apk="Bolo-Urdu-$version-dev.apk"
+ if(!(Test-Path $key)){
+  keytool -genkeypair -keystore $key -storetype PKCS12 -storepass android -alias development -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Bolo Development"
+ }
+ java -jar "$tools\lib\apksigner.jar" sign --ks $key --ks-pass pass:android --out $apk "$b\aligned.apk"
+}else{
 $key="$keyDir\bolo.p12"
 if(!(Test-Path $key)){throw 'Missing original signing keystore'}
 if(!$env:BOLO_KEY){$env:BOLO_KEY=Read-Host 'Signing password' -MaskInput}
-$version=([xml](Get-Content AndroidManifest.xml -Raw)).manifest.versionName
 $apk="Bolo-Urdu-$version.apk"
 java -jar "$tools\lib\apksigner.jar" sign --ks $key --ks-pass env:BOLO_KEY --out $apk "$b\aligned.apk"
+}
 java -jar "$tools\lib\apksigner.jar" verify --verbose $apk
 $entries=jar tf $apk
 foreach($name in 'lib/arm64-v8a/libsherpa-onnx-jni.so','lib/arm64-v8a/libonnxruntime.so','assets/small-decoder.int8.onnx','assets/small-encoder.int8.onnx','assets/small-tokens.txt'){
