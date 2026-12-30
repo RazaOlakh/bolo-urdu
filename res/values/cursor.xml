@@ -1,0 +1,3 @@
+<resources>
+ <string name="cursor_description">Insert dictated words at the active cursor when you tap Stop. Keeps Samsung Keyboard. Does not read screen contents or send messages.</string>
+</resources>

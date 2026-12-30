@@ -1,0 +1,147 @@
+package app.bolo.urdumix;
+import android.media.*;
+import android.content.res.AssetManager;
+import com.k2fsa.sherpa.onnx.*;
+import java.util.Arrays;
+import java.util.concurrent.*;
+
+final class LocalSpeech {
+ static final int RATE=16000;
+ static final ExecutorService worker=Executors.newSingleThreadExecutor();
+ static OfflineRecognizer model;
+ volatile boolean stop,cancel;
+ final Panel panel;
+ final int id;
+ final AssetManager assets;
+ final Groq cloud;
+ final boolean correct;
+ final long tap=Panel.now();
+ volatile boolean ready;
+ long latency;
+ LocalSpeech(Panel p,int token,boolean online){panel=p;id=token;assets=p.c.getAssets();correct=online&&p.prefs.getBoolean("polish",false);cloud=online?new Groq():null;}
+ void cancel(){cancel=true;if(cloud!=null)cloud.cancel();}
+ void start(){new Thread(this::capture,"BoloAudio").start();}
+ void fail(){
+  fail(cloud==null?100:106);
+ }
+ void fail(int code){
+  panel.post(()->{if(panel.generation==id&&!cancel)panel.error(code);});
+ }
+ void upload(short[] raw,int n){
+  if(cancel)return;
+  int loud=0;
+  for(int i=0;i<n;i++)if(Math.abs((int)raw[i])>180)loud++;
+  if(n<1600||loud<100){fail(103);return;}
+  String key;
+  try{key=Vault.read(panel.prefs);}catch(Exception e){fail(101);return;}
+  try{
+   String text=cloud.send(key,raw,n);
+   if(text.isEmpty()){fail(cloud.error);return;}
+   if(correct&&!cancel)panel.post(()->{if(!cancel&&id==panel.generation)panel.label.setText("Groq · Editing…");});
+   Review review=new Review(text);review.readyMs=latency;
+   if(correct&&!cancel&&panel.prefs.getBoolean("polish",false))Polish.correct(cloud,key,review);
+   panel.post(()->{
+    if(cancel||id!=panel.generation)return;
+    panel.session.segment(review.output);
+    panel.displayDraft();
+    Main.remember(review.report(panel.draft));
+    panel.finishText();
+   });
+  }catch(Exception e){fail(cloud.error);}
+ }
+ void capture(){
+  AudioRecord mic=null;
+  try{
+   int min=AudioRecord.getMinBufferSize(RATE,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT);
+   if(min<0)throw new IllegalStateException();
+   mic=new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,RATE,
+    AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT,Math.max(min*2,16000));
+   if(cancel)return;
+   mic.startRecording();
+   if(mic.getRecordingState()!=AudioRecord.RECORDSTATE_RECORDING)throw new IllegalStateException();
+   short[] raw=new short[5*RATE];
+   int n=0;
+   while(!cancel&&!stop){
+    int count=mic.read(raw,n,Math.min(800,raw.length-n));
+    if(count<=0)throw new IllegalStateException();
+    if(!ready){
+     latency=Panel.now()-tap;ready=true;
+     panel.post(()->{if(!stop&&!cancel&&id==panel.generation)panel.label.setText("بولیں … آخر میں Stop دبائیں");});
+    }
+    n+=count;
+    if(n==raw.length){
+     if(cloud!=null){
+      if(n==Groq.MAX)break;
+      raw=Arrays.copyOf(raw,Math.min(Groq.MAX,n*2));continue;
+     }
+     int cut=quietPoint(raw);
+     queue(Arrays.copyOf(raw,cut),false);
+     System.arraycopy(raw,cut,raw,0,n-cut);n-=cut;
+    }
+   }
+   mic.stop();
+   if(cloud!=null){
+    mic.release();mic=null;
+    if(!stop&&!cancel){
+     panel.post(()->{if(!stop&&!cancel)android.widget.Toast.makeText(panel.c,"10 min limit · Tap Stop to transcribe",1).show();});
+     while(!stop&&!cancel)android.os.SystemClock.sleep(100);
+    }
+    if(!cancel)upload(raw,n);
+    return;
+   }
+   if(!cancel)queue(Arrays.copyOf(raw,n),true);
+  }catch(RuntimeException e){fail();}
+  finally{if(mic!=null)mic.release();}
+ }
+ static int quietPoint(short[] data){
+  long best=Long.MAX_VALUE;int cut=data.length;
+  for(int i=56000;i<=data.length-1600;i+=800){
+   long energy=0;
+   for(int j=i;j<i+1600;j++)energy+=(long)data[j]*data[j];
+   if(energy<best){best=energy;cut=i+800;}
+  }
+  return cut;
+ }
+ static OfflineRecognizer load(AssetManager assets){
+  OfflineWhisperModelConfig w=new OfflineWhisperModelConfig();
+  w.setEncoder("small-encoder.int8.onnx");w.setDecoder("small-decoder.int8.onnx");
+  w.setLanguage("ur");w.setTask("transcribe");
+  OfflineModelConfig m=new OfflineModelConfig();m.setWhisper(w);
+  m.setTokens("small-tokens.txt");m.setNumThreads(4);m.setModelType("whisper");
+  OfflineRecognizerConfig cfg=new OfflineRecognizerConfig();cfg.setModelConfig(m);
+  return new OfflineRecognizer(assets,cfg);
+ }
+ String decode(short[] raw){
+  int loud=0;
+  float[] samples=new float[raw.length+RATE*3/2];
+  for(int i=0;i<raw.length;i++){
+   samples[i]=raw[i]/32768f;
+   if(Math.abs((int)raw[i])>180)loud++;
+  }
+  if(loud<100||raw.length<1600)return "";
+  if(model==null)model=load(assets);
+  OfflineStream stream=model.createStream();
+  try{
+   stream.acceptWaveform(samples,RATE);model.decode(stream);
+   return model.getResult(stream).getText().trim();
+  }finally{stream.release();}
+ }
+ void queue(short[] raw,boolean last){
+  worker.execute(()->{
+   if(cancel)return;
+   try{
+    String result=decode(raw);
+    if(result.matches("(?s).*[\\u0900-\\u097F].*")){fail();return;}
+    panel.post(()->{
+     if(cancel||id!=panel.generation)return;
+     if(!result.isEmpty())panel.session.segment(result);
+     if(last)panel.finishText();else panel.displayDraft();
+    });
+   }catch(RuntimeException|LinkageError e){fail();}
+  });
+ }
+}
+
+
+
+
