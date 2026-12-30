@@ -1,0 +1,61 @@
+name: Verify and publish Android release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Signed draft tag
+        required: true
+        type: string
+permissions:
+  contents: write
+concurrency: release-${{ inputs.tag }}
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TAG: ${{ inputs.tag }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run dictation regression tests
+        run: |
+          set -euo pipefail
+          jar="$ANDROID_HOME/platforms/android-35/android.jar"
+          test -f "$jar"
+          mkdir classes
+          javac --release 11 -encoding UTF-8 -cp "$jar" -d classes src/{Groq,Dictation,Mix,Review,Polish}.java test/Check.java
+          java -cp classes app.bolo.urdumix.Check
+      - name: Validate signed APKs and publish draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml)
+          latest=true
+          if [[ "$TAG" == archive-1.11-1.18 ]]; then
+            versions=(1.{11..18})
+            latest=false
+          else
+            [[ "$TAG" =~ ^v[0-9]+(\.[0-9]+)+$ && "$TAG" == "v$version" ]]
+            versions=("$version")
+          fi
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          [[ $(gh release view "$TAG" --json isDraft --jq .isDraft) == true ]]
+          gh release view "$TAG" --json assets > assets.json
+          jq -e --argjson count "${#versions[@]}" '(.assets | length) == $count and all(.assets[]; .state == "uploaded")' assets.json
+          for v in "${versions[@]}"; do
+            file="Bolo-Urdu-$v.apk"
+            gh release download "$TAG" -p "$file"
+            "$tools/apksigner" verify --print-certs "$file" > cert.txt
+            grep -Fx 'Signer #1 certificate SHA-256 digest: e604c6421c6add0c2e4de84e4d564c836621daacd3d576458cb883c9eeb9c9a8' cert.txt
+            "$tools/aapt2" dump badging "$file" > info.txt
+            grep -F "package: name='app.bolo.urdumix'" info.txt | grep -F "versionName='$v'"
+            sha256sum "$file" >> SHA256SUMS.txt
+            rm "$file"
+          done
+          gh release upload "$TAG" SHA256SUMS.txt
+          gh release edit "$TAG" --draft=false --latest="$latest" --target "$GITHUB_SHA"
