@@ -14,7 +14,7 @@ $b="$env:TEMP\run-$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Force "$b\classes","$b\test" | Out-Null
 & "$tools\aapt2.exe" compile --dir res -o "$b\res.zip"
 & "$tools\aapt2.exe" link -I $jar --manifest AndroidManifest.xml -o "$b\plain.apk" "$b\res.zip"
-javac -encoding UTF-8 --release 11 -cp "$jar;$off\classes.jar;$off\kotlin.jar" -d "$b\classes" src\Mix.java src\Main.java src\Panel.java src\Dictation.java src\Bubble.java src\CursorService.java src\LocalSpeech.java src\Groq.java src\Vault.java src\Polish.java src\Examples.java src\Review.java src\Append.java
+javac -encoding UTF-8 --release 11 -cp "$jar;$off\classes.jar;$off\kotlin.jar" -d "$b\classes" src\TouchGuide.java src\Mix.java src\Main.java src\Panel.java src\Dictation.java src\Bubble.java src\CursorService.java src\LocalSpeech.java src\Groq.java src\Vault.java src\Polish.java src\Examples.java src\Review.java src\Append.java
 javac -encoding UTF-8 --release 11 -cp "$b\classes" -d "$b\test" test\Check.java
 java -cp "$b\classes;$b\test" app.bolo.urdumix.Check
 jar cf "$b\program.jar" -C "$b\classes" .

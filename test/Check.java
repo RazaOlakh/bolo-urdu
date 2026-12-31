@@ -2,6 +2,25 @@ package app.bolo.urdumix;
 class Check {
  static void check(String a,String b){String c=Mix.clean(a,Mix.DEFAULTS);if(!c.equals(b)) throw new AssertionError(c);}
  public static void main(String[] args){
+ TouchGuide touch=new TouchGuide();
+ touch.down(true,8,72);
+ if(touch.move(22)||!touch.tap(22))throw new AssertionError("locked tremor");
+ touch.down(true,8,72);
+ touch.move(45);
+ if(touch.tap(0))throw new AssertionError("slide away");
+ touch.down(false,8,48);
+ if(!touch.move(10)||!touch.dragged()||touch.tap(0))throw new AssertionError("drag");
+ touch.down(false,8,48);touch.cancel();
+ if(touch.move(18)||touch.tap(0))throw new AssertionError("cancel");
+ touch.down(false,8,48);
+ if(!touch.tap(4))throw new AssertionError("normal tap");
+ if(!touch.accept(100,true,true)||touch.accept(549,false,true)||
+    !touch.accept(550,false,true)||!touch.accept(101,false,false))throw new AssertionError("tap guard");
+ for(int i=0;i<9;i++){
+  if(TouchGuide.offset(200,i%3)!=200-100*(i%3)||TouchGuide.offset(400,i/3)!=400-200*(i/3))
+    throw new AssertionError("position "+i);
+ }
+ System.out.println("Bubble positioning, locked taps, cancellation and repeat taps passed");
  for(String result:new String[]{"اوقات اوکے","آج اوقات اوکے","","آج"}){
   Dictation d=new Dictation("");
   d.segment("آج");d.partial("اوقات اوکے");d.stop();d.finishPart(result);

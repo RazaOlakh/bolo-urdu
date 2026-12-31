@@ -30,11 +30,20 @@ public class Bubble extends Service {
   context.getSharedPreferences("pulsePosition",0).edit().clear().apply();
   if(instance!=null&&instance.visible)instance.place();
  }
+ static void anchor(Context context,int slot){
+  context.getSharedPreferences("pulsePosition",0).edit().clear().putInt("anchor",slot).apply();
+  if(instance!=null&&instance.visible)instance.place();
+ }
  void place(){
   Point area=available();
   int xmax=Math.max(0,area.x-params.width),ymax=Math.max(0,area.y-params.height);
   params.x=Math.max(0,Math.min(xmax,position.getInt("x",xmax/2)));
   params.y=Math.max(0,Math.min(ymax,position.getInt("screenY",ymax*2/3)));
+  int slot=position.getInt("anchor",-1);
+  if(slot>=0&&slot<9){
+   params.x=TouchGuide.offset(xmax,slot%3);
+   params.y=TouchGuide.offset(ymax,slot/3);
+  }
   wm.updateViewLayout(panel,params);
  }
  Point available(){
@@ -53,24 +62,37 @@ public class Bubble extends Service {
   Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
   float x,y;
   int right,bottom;
-  boolean drag;
+  final TouchGuide touch=new TouchGuide();
+  boolean wasReady;
   final int slop;
   Orb(){
    super(Bubble.this);
    slop=ViewConfiguration.get(getContext()).getScaledTouchSlop();
+   setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+   setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
    setContentDescription("Start dictation");
    setOnClickListener(v->{
+    if(!visible||!panel.mic.isEnabled())return;
     if(!panel.busy){
      target=CursorService.editor();
      if(CursorService.password(target)){
       Toast.makeText(getContext(),"Password field",Toast.LENGTH_SHORT).show();target=null;return;
      }
     }
-    if(panel.mic.isEnabled())panel.mic.performClick();sync();
+    if(!touch.accept(Panel.now(),!panel.busy,panel.prefs.getBoolean("filterTap",false)))return;
+    panel.mic.performClick();sync();
    });
   }
+  @Override public CharSequence getAccessibilityClassName(){return Button.class.getName();}
   void sync(){
-   String title=panel.busy?(panel.mic.isEnabled()?"Stop dictation":"Finishing"):"Start dictation";
+   boolean ready=panel.busy&&panel.mic.isEnabled()&&
+     (panel.local!=null?panel.local.ready:panel.phoneReady);
+   if(ready&&!wasReady&&panel.prefs.getBoolean("readyFeedback",false))
+    performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+   wasReady=ready;
+   if(!panel.busy)target=null;
+   String title=!panel.busy?"Start dictation":!panel.mic.isEnabled()?"Finishing":
+     ready?"Recording. Tap to stop":"Starting microphone. Tap to stop";
    if(!title.equals(getContentDescription())){setContentDescription(title);invalidate();}
   }
   final LinearGradient rim=new LinearGradient(16,7,32,41,0xff41f9ff,0xff622ff7,Shader.TileMode.CLAMP);
@@ -84,7 +106,7 @@ public class Bubble extends Service {
    ink.setShader(null);ink.setColor(0xff0e1325);
    c.drawCircle(24,24,18.3f,ink);
    boolean recording=panel.busy&&panel.mic.isEnabled();
-   if(recording&&panel.local!=null&&!panel.local.ready){
+   if(recording&&!(panel.local!=null?panel.local.ready:panel.phoneReady)){
     ink.setColor(0xffffc65a);c.drawCircle(24,24,6,ink);postInvalidateDelayed(30);return;
    }
    if(panel.busy&&!recording){
@@ -105,21 +127,22 @@ public class Bubble extends Service {
    float dx=e.getRawX()-x,dy=e.getRawY()-y;
    switch(e.getActionMasked()){
     case MotionEvent.ACTION_DOWN:
-     x=e.getRawX();y=e.getRawY();right=params.x;bottom=params.y;drag=false;break;
+     x=e.getRawX();y=e.getRawY();right=params.x;bottom=params.y;
+     touch.down(panel.prefs.getBoolean("lockBubble",false),slop,getWidth());break;
     case MotionEvent.ACTION_MOVE:
-     if(!drag&&Math.hypot(dx,dy)<=slop)break;
-     drag=true;
+     if(!touch.move(Math.hypot(dx,dy)))break;
      Point area=available();
 
      params.x=Math.max(0,Math.min(area.x-getWidth(),right-Math.round(dx)));
      params.y=Math.max(0,Math.min(area.y-getHeight(),bottom-Math.round(dy)));
      wm.updateViewLayout(panel,params);break;
     case MotionEvent.ACTION_UP:
-     if(drag)position.edit().putInt("x",params.x).putInt("screenY",params.y).apply();
-     else if(Math.hypot(dx,dy)<=slop)performClick();
+     if(touch.dragged())position.edit().remove("anchor").putInt("x",params.x).putInt("screenY",params.y).apply();
+     if(touch.tap(Math.hypot(dx,dy)))performClick();
      break;
     case MotionEvent.ACTION_CANCEL:
-    case MotionEvent.ACTION_POINTER_DOWN:drag=true;break;
+    case MotionEvent.ACTION_POINTER_DOWN:
+     touch.cancel();params.x=right;params.y=bottom;wm.updateViewLayout(panel,params);break;
    }
    return true;
   }
@@ -190,7 +213,7 @@ public class Bubble extends Service {
    if(show){
     params.flags&=~FLAG_NOT_TOUCHABLE;params.alpha=1;
    }
-   else{params.flags|=FLAG_NOT_TOUCHABLE;params.alpha=0;target=null;panel.reset();}
+   else{params.flags|=FLAG_NOT_TOUCHABLE;params.alpha=0;target=null;orb.touch.cancel();panel.reset();}
    try{if(show)place();else wm.updateViewLayout(panel,params);}catch(RuntimeException e){stopSelf();return;}
   }
   orb.sync();

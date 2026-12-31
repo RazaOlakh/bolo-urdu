@@ -15,6 +15,28 @@ Google names voice input for people with motor impairments as an example. The pr
 | What changed in this branch? | Optional 72 dp bubble alongside the 48 dp default. A separate bilingual explanation and consent before using editor access. Users can decline or stop direct typing and use Paste. Android service permission remains a separate system decision. |
 | What is missing? | Real device and user testing, accurate public privacy policy linked in the app and listing, Data safety responses, store description, declaration and review video. |
 
+## Try the prototype
+
+Open **Bubble controls** near the microphone. Keep the keyboard and device protection settings you already use. The following settings are optional and off by default.
+
+| If this is difficult | Try this |
+| --- | --- |
+| Reaching the bubble or dragging it accurately | **Choose position** offers nine screen locations. Choose a spot near the hand you use. Position can be changed even when locked. **Reset bubble position** restores the original position. |
+| Hitting a small target | **Larger bubble** changes the touch area from 48 to 72 dp. |
+| Moving the bubble accidentally | **Lock position** prevents dragging and tolerates movement up to half the bubble width from the initial touch. Sliding farther cancels the tap. |
+| Accidentally stopping immediately | **Ignore a second tap** ignores Stop during the first 450 milliseconds after Start. Tap again after that interval to finish. |
+| Seeing when to start speaking | **Vibrate when ready** requests touch feedback from Android. Hardware and system haptic settings affect whether it is felt. The phone speech service may restart during a long pause. |
+
+These settings do not grant editor access. The bubble exposes a button role with starting, recording and finishing labels. Check that spoken feedback does not enter the transcript on the test phone. The in-app **Voice and privacy** summary is not a full Play privacy policy.
+
+### اردو میں آزمائش
+
+مائیک کے نیچے **Bubble controls** دبائیں۔ **Choose position** سے ببل کو اپنی انگلی کے قریب رکھیں۔ اگر ہاتھ ہلنے سے ببل کھسک جاتا ہے تو **Lock position** آن کریں۔ بڑے بٹن کے لیے **Larger bubble** منتخب کریں۔ اگر ریکارڈنگ غلطی سے فوراً بند ہو جاتی ہے تو فوری دوسرا ٹچ نظر انداز کرنے والا آپشن آن کریں۔ پھر روکنے کے لیے تقریباً آدھے سیکنڈ بعد دوبارہ دبائیں۔
+
+### Usability test plan
+
+Invite people who have difficulty with precise touches to try a blank note using their preferred hand and keyboard. Obtain consent, allow breaks and stop on request. Compare ordinary and adapted controls in alternating order. Use the same fictional sentence, such as “کل مجھے 5 بجے فون کریں۔” Try positioning without dragging, starting and stopping once, correcting a mistake, then disabling the bubble. Record only anonymous task outcomes, unintentional stops, assistance needed and preferences. Record clipboard and direct insertion separately. Treat missing editor access as a limitation, not a successful insertion. No participant results have been collected.
+
 ## Play submission checklist
 
 - Decide honestly whether disability support is the primary purpose. If it is not, use the general-app declaration and retain prominent disclosure and affirmative consent. Document accessibility use in the listing either way.

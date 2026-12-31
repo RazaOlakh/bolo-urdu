@@ -23,7 +23,35 @@ public class Main extends Activity {
  Panel p;
  Button bubble,direct;
  boolean setup;
- TextView typingStatus;
+ TextView typingStatus,bubbleHeading;
+ void option(String name,String key){
+  CheckBox box=new CheckBox(this);
+  box.setText(name);box.setMinHeight(p.dp(48));
+  box.setChecked(p.prefs.getBoolean(key,false));
+  box.setOnCheckedChangeListener((v,on)->p.prefs.edit().putBoolean(key,on).apply());
+  p.addView(box);
+ }
+ void choosePosition(){
+  LinearLayout grid=new LinearLayout(this);
+  grid.setOrientation(LinearLayout.VERTICAL);
+  AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Bubble position · جگہ منتخب کریں")
+    .setView(grid).setNegativeButton("Cancel",null).create();
+  String[] names={"Top left","Top centre","Top right","Middle left","Centre","Middle right","Lower left","Lower centre","Lower right"};
+  for(int row=0;row<3;row++){
+   LinearLayout line=new LinearLayout(this);
+   line.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_LTR);
+   grid.addView(line,-1,-2);
+   for(int col=0;col<3;col++){
+    int slot=row*3+col;
+    p.button(line,names[slot],false,()->{
+     Bubble.anchor(this,slot);
+     dialog.dismiss();
+     Toast.makeText(this,names[slot],Toast.LENGTH_SHORT).show();
+    });
+   }
+  }
+  dialog.show();
+ }
 
  boolean protectedMode(){
   if(android.os.Build.VERSION.SDK_INT<37)return false;
@@ -89,6 +117,10 @@ public class Main extends Activity {
   intro.line("فون کی Speech service آواز آن لائن بھی بھیج سکتی ہے۔ مائیک صرف بٹن دبانے پر چلتا ہے۔",15,0xffb7ccda);
   p=new Panel(this,null);body.addView(p);
   p.prefs.edit().remove("voiceRoute").apply();
+  p.button(p.row(),"Bubble controls · ببل کی سیٹنگز",false,()->{
+   bubble.requestFocusFromTouch();
+   s.smoothScrollTo(0,p.getTop()+bubbleHeading.getTop());
+  });
   p.button(p.row(),"Compare last dictation · 5 min",false,this::compare);
   Button trial=p.button(p.row(),"Test Urdu · اب مجھے یاد نہیں رہنے دو",false,()->{});
   trial.setOnClickListener(v->{
@@ -134,7 +166,8 @@ public class Main extends Activity {
   if(Intent.ACTION_SEND.equals(getIntent().getAction())){
    String text=getIntent().getStringExtra(Intent.EXTRA_TEXT);if(text!=null)p.show(text);
   }
-  p.line("Samsung Keyboard  ·  Bubble",18,0xff61e2c7);
+  bubbleHeading=p.line("Samsung Keyboard  ·  Bubble",18,0xff61e2c7);
+  bubbleHeading.setAccessibilityHeading(true);
   p.line("Tap Pulse to speak. Tap again to stop. Drag to move.",15,0xffc7dce5);
   typingStatus=p.line("",14,0xffc7dce5);
   direct=p.button(p.row(),"Direct typing off · Set up",false,this::directSetup);
@@ -149,7 +182,16 @@ public class Main extends Activity {
    Bubble.resize();
   });
   p.addView(large);
+  p.button(p.row(),"Choose position · ببل کی جگہ",false,this::choosePosition);
+  option("Lock position · ببل کو ہلنے سے روکیں","lockBubble");
+  option("Ignore a second tap for 0.45 s · فوری دوسرا ٹچ نظر انداز کریں","filterTap");
+  option("Vibrate when ready · مائیک تیار ہونے پر وائبریشن","readyFeedback");
+  p.line("لاک ہونے پر بھی ببل کی جگہ اوپر والے بٹن سے بدل سکتے ہیں۔",15,0xffc7dce5);
   p.button(p.row(),"Reset bubble position",false,()->Bubble.resetPosition(this));
+  p.button(p.row(),"Voice and privacy · رازداری",false,()->new AlertDialog.Builder(this)
+   .setTitle("Your dictation · آپ کی آواز")
+   .setMessage("Whisper Small processes speech on this phone. Your phone speech provider may use its servers. Groq receives audio after Stop in online mode and text for optional AI correction. Groq tests send sample text. The last Groq comparison is available for up to five minutes.\n\nDirect typing uses field information when allowed. Otherwise the bubble copies your draft. Keyboard history may retain copies. Avoid dictating secrets.\n\nآف لائن ماڈل فون پر چلتا ہے۔ فون کی اپنی سروس آواز آن لائن بھیج سکتی ہے۔ گروق موڈ میں آواز اور اختیاری تصحیح کے لیے متن بھی آن لائن جاتا ہے۔ کلپ بورڈ میں تحریر باقی رہ سکتی ہے۔ پاس ورڈ یا راز نہ بولیں۔")
+   .setPositiveButton("Close",null).show());
   EditText test=new EditText(this);test.setHint("Tap to test keyboard");test.setSingleLine(true);p.addView(test,-1,-2);
 
   p.line("اپنی لغت",19,0xff61e2c7);

@@ -27,7 +27,7 @@ jobs:
           jar="$ANDROID_HOME/platforms/android-35/android.jar"
           test -f "$jar"
           mkdir classes
-          javac --release 11 -encoding UTF-8 -cp "$jar" -d classes src/{Groq,Dictation,Mix,Review,Polish}.java test/Check.java
+          javac --release 11 -encoding UTF-8 -cp "$jar" -d classes src/{Groq,Dictation,Mix,Review,Polish,TouchGuide}.java test/Check.java
           java -cp classes app.bolo.urdumix.Check
       - name: Validate signed APKs and publish draft
         env:

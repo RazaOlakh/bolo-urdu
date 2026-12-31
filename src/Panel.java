@@ -17,6 +17,7 @@ class Panel extends LinearLayout {
  SpeechRecognizer recognizer;
  LocalSpeech local;
  boolean busy=false;
+ boolean phoneReady=false;
  Dictation session;
  long started;
  int failures;
@@ -38,7 +39,8 @@ class Panel extends LinearLayout {
  Button button(LinearLayout row,String name,boolean primary,Runnable action){
   Button b=new Button(c);b.setText(name);b.setAllCaps(false);b.setTextSize(15);b.setPadding(dp(3),0,dp(3),0);
   b.setTextColor(primary?0xff09202c:0xffe6f4fa);b.setBackground(bg(primary?0xff61e2c7:0xff213949,dp(26)));
-  LayoutParams lp=new LayoutParams(0,dp(49),1);lp.setMargins(dp(3),dp(4),dp(3),dp(4));row.addView(b,lp);
+  b.setMinHeight(dp(49));b.setSingleLine(false);
+  LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1);lp.setMargins(dp(3),dp(4),dp(3),dp(4));row.addView(b,lp);
   b.setOnClickListener(v->action.run());return b;
  }
  Panel(Context context,Sink output){
@@ -63,7 +65,7 @@ class Panel extends LinearLayout {
  }
  void end(){
   if(local!=null){local.cancel();local=null;}
-  generation++;busy=false;
+  generation++;busy=false;phoneReady=false;
   if(recognizer!=null){recognizer.destroy();recognizer=null;}
   mic.setText("Mic");mic.setEnabled(true);accept.setEnabled(!draft.isEmpty());
  }
@@ -117,7 +119,7 @@ class Panel extends LinearLayout {
   startPart();
  }
  void complete(String result,int code){
-  generation++;
+  generation++;phoneReady=false;
   if(recognizer!=null){recognizer.destroy();recognizer=null;}
   session.finishPart(result);displayDraft();
   if(!session.active()){finishText();return;}
@@ -134,7 +136,7 @@ class Panel extends LinearLayout {
    recognizer=SpeechRecognizer.createSpeechRecognizer(c);
    label.setText("مائیک تیار ہو رہا ہے …");
    recognizer.setRecognitionListener(new RecognitionListener(){
-    public void onReadyForSpeech(Bundle p){if(id==generation&&session.active())label.setText("بولیں … آخر میں Stop دبائیں");}
+    public void onReadyForSpeech(Bundle p){if(id==generation&&session.active()){phoneReady=true;label.setText("بولیں … آخر میں Stop دبائیں");}}
     public void onBeginningOfSpeech(){}
     public void onRmsChanged(float v){}
     public void onBufferReceived(byte[] a){}

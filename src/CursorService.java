@@ -28,9 +28,9 @@ public final class CursorService extends AccessibilityService {
    ||(type==TYPE_CLASS_NUMBER&&v==TYPE_NUMBER_VARIATION_PASSWORD);
  }
  static boolean insert(EditorInfo target,String text){
-  if(target==null||target!=editor()||password(target))return false;
+  if(target==null||target!=editor()||password(target)||target.inputType==TYPE_NULL)return false;
   InputMethod.AccessibilityInputConnection connection=active.getInputMethod().getCurrentInputConnection();
-  if(connection==null)return false;
+  if(connection==null||target!=editor())return false;
   connection.commitText(text,1,null);
   return true;
  }
