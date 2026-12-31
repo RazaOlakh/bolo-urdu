@@ -12,6 +12,18 @@ Android 10 or newer · 64-bit ARM phones · Approximately 401 MB with the offlin
 
 This is an example of mixed Urdu and English. Recognition varies with pronunciation, background noise and the speech engine. Check names, prices and numbers before sending.
 
+## See Bolo in action
+
+<p align="center">
+  <a href="docs/controls.jpg"><img src="docs/controls.jpg" width="25%" alt="Bolo home screen with Mic, speech engine choices and bubble controls"></a>
+  <a href="docs/bubble.svg"><img src="docs/bubble.svg" width="34.5%" alt="Illustration of the movable waveform above the keyboard, recording and finishing"></a>
+  <a href="docs/compare.jpg"><img src="docs/compare.jpg" width="36%" alt="Bolo comparison dialog showing the original Urdu transcript, AI edits, local rules and final draft"></a>
+</p>
+
+Tap any image to enlarge it. The outer screenshots show Bolo’s controls and a real correction comparison. The centre illustration shows the bubble in clipboard mode.
+
+**Tap once** to start speaking. **Tap again** to finish. Keep the keyboard open and tap **Paste** when Bolo says it copied your words.
+
 ## Install on your phone
 
 1. Open the **[latest release](https://github.com/RazaOlakh/bolo-urdu/releases/latest)** on your Android phone. Scroll down to **Assets** and expand it if needed.
