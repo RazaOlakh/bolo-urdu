@@ -11,7 +11,10 @@ public final class CursorService extends AccessibilityService {
  public void onDestroy(){if(active==this)active=null;super.onDestroy();}
  public void onAccessibilityEvent(AccessibilityEvent event){}
  public void onInterrupt(){}
- static boolean enabled(){return active!=null && Build.VERSION.SDK_INT>=33;}
+ static boolean enabled(){
+  return active!=null && Build.VERSION.SDK_INT>=33 &&
+    active.getSharedPreferences("words",0).getBoolean("cursorConsentV1",false);
+ }
  static EditorInfo editor(){
   if(!enabled())return null;
   InputMethod im=active.getInputMethod();

@@ -19,6 +19,13 @@ public class Bubble extends Service {
  android.view.inputmethod.EditorInfo target;
  static Bubble instance;
  SharedPreferences position;
+ int bubbleSize(){return panel.dp(panel.prefs.getBoolean("largeBubble",false)?72:48);}
+ static void resize(){
+  Bubble b=instance;
+  if(b==null)return;
+  b.params.width=b.params.height=b.bubbleSize();
+  if(b.visible)b.place();
+ }
  static void resetPosition(Context context){
   context.getSharedPreferences("pulsePosition",0).edit().clear().apply();
   if(instance!=null&&instance.visible)instance.place();
@@ -153,7 +160,7 @@ public class Bubble extends Service {
    panel.removeAllViews();panel.setPadding(0,0,0,0);panel.setBackgroundColor(0);
    orb=new Orb();
    panel.addView(orb,new LinearLayout.LayoutParams(-1,-1));
-   int side=panel.dp(48);
+   int side=bubbleSize();
    position=getSharedPreferences("pulsePosition",0);
    int flags=FLAG_NOT_FOCUSABLE|FLAG_NOT_TOUCH_MODAL|FLAG_NOT_TOUCHABLE;
    params=new WindowManager.LayoutParams(side,side,TYPE_APPLICATION_OVERLAY,flags,PixelFormat.TRANSLUCENT);

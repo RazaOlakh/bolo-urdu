@@ -39,8 +39,27 @@ public class Main extends Activity {
   typingStatus.setText(ready?"Direct typing is on. Stop inserts text in the same field.":
    blocked?"Advanced Protection is on. Bolo copies to the clipboard. Tap Paste on Samsung Keyboard.":
    "Clipboard mode. Tap Paste after Stop. Direct typing requires optional Accessibility access.");
-  direct.setVisibility(!ready&&!blocked&&android.os.Build.VERSION.SDK_INT>=33?0:8);
+  direct.setVisibility(!blocked&&android.os.Build.VERSION.SDK_INT>=33?0:8);
+  direct.setText(ready?"Stop direct typing":"Direct typing off · Set up");
   bubble.setText(Bubble.running?"Turn off bubble":"Enable bubble");
+ }
+ void directSetup(){
+  if(CursorService.enabled()){
+   p.prefs.edit().remove("cursorConsentV1").apply();
+   refresh();
+   Toast.makeText(this,"Clipboard mode. You can also disable Bolo in Accessibility settings.",Toast.LENGTH_LONG).show();
+   return;
+  }
+  if(protectedMode()){refresh();return;}
+  new AlertDialog.Builder(this)
+   .setTitle("Allow direct typing?")
+   .setMessage("Bolo uses Android Accessibility to check the active text field and its input type when you tap the bubble. After Stop it tries to insert your dictation in that same field. It skips recognised password fields.\n\nBolo does not read existing messages, store or share field details, or press Send. If direct typing is unavailable, the draft goes to the clipboard.\n\nبولو موجودہ خانے کی قسم دیکھ کر آپ کی بولی ہوئی تحریر اسی میں درج کرتا ہے۔ پرانے پیغامات نہیں پڑھتا اور خانے کی معلومات محفوظ یا شیئر نہیں کرتا۔ اجازت نہ دیں تو متن کلپ بورڈ میں جائے گا۔")
+   .setNegativeButton("Use clipboard",(d,w)->p.prefs.edit().remove("cursorConsentV1").apply())
+   .setPositiveButton("I agree",(d,w)->{
+    p.prefs.edit().putBoolean("cursorConsentV1",true).apply();
+    if(CursorService.enabled())refresh();
+    else startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+   }).show();
  }
  void toggle(){
   if(Bubble.running){stopService(new Intent(this,Bubble.class));bubble.postDelayed(this::refresh,400);return;}
@@ -118,9 +137,18 @@ public class Main extends Activity {
   p.line("Samsung Keyboard  ·  Bubble",18,0xff61e2c7);
   p.line("Tap Pulse to speak. Tap again to stop. Drag to move.",15,0xffc7dce5);
   typingStatus=p.line("",14,0xffc7dce5);
-  direct=p.button(p.row(),"Direct typing off · Set up",false,()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+  direct=p.button(p.row(),"Direct typing off · Set up",false,this::directSetup);
   direct.setVisibility(android.os.Build.VERSION.SDK_INT>=33?0:8);
   bubble=p.button(p.row(),"Enable bubble",true,this::toggle);
+  CheckBox large=new CheckBox(this);
+  large.setText("Larger bubble · بڑا ببل");
+  large.setMinHeight(p.dp(48));
+  large.setChecked(p.prefs.getBoolean("largeBubble",false));
+  large.setOnCheckedChangeListener((v,on)->{
+   p.prefs.edit().putBoolean("largeBubble",on).apply();
+   Bubble.resize();
+  });
+  p.addView(large);
   p.button(p.row(),"Reset bubble position",false,()->Bubble.resetPosition(this));
   EditText test=new EditText(this);test.setHint("Tap to test keyboard");test.setSingleLine(true);p.addView(test,-1,-2);
 
