@@ -63,3 +63,9 @@ Only the maintainer with the original keystore and repository write access shoul
 2. With GitHub CLI authenticated, run `./release.ps1 -Notes "Describe the changes"`. The production build uses `%LOCALAPPDATA%\BoloUrduBuild\bolo.p12` and a masked password prompt.
 3. The script pushes main, creates a signed APK draft and dispatches [the workflow](.github/workflows/release.yml). Monitor [Actions](https://github.com/RazaOlakh/bolo-urdu/actions). It reruns text tests, checks the package, version and certificate, adds checksums and publishes.
 4. Verify the release assets and compare the downloaded APK against the local build. If publication fails, inspect the draft and correct missing assets before rerunning the workflow for the same tag.
+
+## Separate Bolo 1.20 build
+
+Use PowerShell 7.3+ on Windows and run `./build.ps1 -Access` to create the purple Bolo 1.20 app with the distinct application ID `app.bolo.urdumix.access`. It can coexist with Bolo Urdu. It uses separate preferences, permissions and API keys. This build is for device testing. It does not confer any Android accessibility verification.
+
+On the first build the signer creates a separate PKCS12 keystore in the local Windows profile under `AppData\Local\BoloUrduBuild\Access120`. It stores a randomly generated password encrypted with Windows DPAPI for the current user. Later builds reuse those files and check the signing certificate. Preserve the original Windows profile and keep an independent secure backup before migrating devices. Copying the encrypted password file alone to another computer does not make it usable. Never commit signing files or passwords. The original release workflow remains restricted to the original package and certificate.

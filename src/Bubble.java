@@ -159,7 +159,7 @@ public class Bubble extends Service {
   PendingIntent stop=PendingIntent.getService(this,1,new Intent(this,Bubble.class).setAction("stop"),PendingIntent.FLAG_IMMUTABLE);
   try{
    startForeground(23,new Notification.Builder(this,"bubble").setSmallIcon(getApplicationInfo().icon)
-    .setContentTitle("Bolo Urdu").setContentText("Keyboard bubble enabled").setContentIntent(open)
+    .setContentTitle(getApplicationInfo().loadLabel(getPackageManager())).setContentText("Keyboard bubble enabled").setContentIntent(open)
     .addAction(0,"Turn off",stop).setOngoing(true).build());
    wm=getSystemService(WindowManager.class);
    panel=new Panel(this,text->{

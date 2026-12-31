@@ -1,5 +1,6 @@
 #Requires -Version 7.3
-param([switch]$Development)
+param([switch]$Development,[switch]$PrepareOnly,[switch]$Access)
+if($Access -and ($Development -or $PrepareOnly)){throw 'Use -Access by itself'}
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 Set-Location $PSScriptRoot
@@ -12,8 +13,17 @@ $off="$kit\offline"
 $model="$off\sherpa-onnx-whisper-small"
 $b="$env:TEMP\run-$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Force "$b\classes","$b\test" | Out-Null
-& "$tools\aapt2.exe" compile --dir res -o "$b\res.zip"
-& "$tools\aapt2.exe" link -I $jar --manifest AndroidManifest.xml -o "$b\plain.apk" "$b\res.zip"
+$manifestPath='AndroidManifest.xml'
+$resources='res'
+if($Access){
+ $manifestPath="$b\AndroidManifest.xml"
+ $resources="$b\res"
+ Copy-Item res $resources -Recurse
+ (Get-Content "$resources\drawable\logo.xml" -Raw).Replace('#123342','#382267').Replace('#60EDD0','#F5EEFF') | Set-Content "$resources\drawable\logo.xml" -Encoding utf8NoBOM
+ (Get-Content AndroidManifest.xml -Raw).Replace('package="app.bolo.urdumix"','package="app.bolo.urdumix.access"').Replace('android:name=".','android:name="app.bolo.urdumix.').Replace('Bolo Urdu','Bolo 1.20').Replace('Bolo · Append','Bolo 1.20 · Append') | Set-Content $manifestPath -Encoding utf8NoBOM
+}
+& "$tools\aapt2.exe" compile --dir $resources -o "$b\res.zip"
+& "$tools\aapt2.exe" link -I $jar --manifest $manifestPath -o "$b\plain.apk" "$b\res.zip"
 javac -encoding UTF-8 --release 11 -cp "$jar;$off\classes.jar;$off\kotlin.jar" -d "$b\classes" src\TouchGuide.java src\Mix.java src\Main.java src\Panel.java src\Dictation.java src\Bubble.java src\CursorService.java src\LocalSpeech.java src\Groq.java src\Vault.java src\Polish.java src\Examples.java src\Review.java src\Append.java
 javac -encoding UTF-8 --release 11 -cp "$b\classes" -d "$b\test" test\Check.java
 java -cp "$b\classes;$b\test" app.bolo.urdumix.Check
@@ -35,7 +45,18 @@ jar uf0 "$b\plain.apk" -C $b lib -C $b assets
 $keyDir=if($Development){"$env:LOCALAPPDATA\BoloUrduDev"}else{"$env:USERPROFILE\AppData\Local\BoloUrduBuild"}
 New-Item -ItemType Directory -Force $keyDir | Out-Null
 $version=([xml](Get-Content AndroidManifest.xml -Raw)).manifest.versionName
-if($Development){
+if($PrepareOnly){
+ $unsigned=Join-Path $keyDir "Bolo-Urdu-$version-unsigned.apk"
+ & "$tools\zipalign.exe" -c -P 16 4 "$b\aligned.apk"
+ & "$tools\aapt2.exe" dump badging "$b\aligned.apk" | Select-String "^package:"
+ Copy-Item -LiteralPath "$b\aligned.apk" -Destination $unsigned
+ Get-FileHash $unsigned | Format-List Hash
+ return
+}
+if($Access){
+ $apk="Bolo-Access-$version.apk"
+ & ./sign-access.ps1 -InputApk "$b\aligned.apk" -OutputApk "$PSScriptRoot\$apk"
+}elseif($Development){
  $key="$keyDir\development.p12"
  $apk="Bolo-Urdu-$version-dev.apk"
  if(!(Test-Path $key)){
