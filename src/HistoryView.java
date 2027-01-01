@@ -1,0 +1,52 @@
+package app.bolo.urdumix;
+
+import android.app.*;
+import android.database.sqlite.SQLiteException;
+import android.view.*;
+import android.widget.*;
+import java.util.List;
+
+final class HistoryView {
+ private final Main host;
+ private final Lexicon store;
+ private final ListView list;
+ private final TextView status;
+ private final AlertDialog dialog;
+ HistoryView(Main activity){
+  host=activity;store=Lexicon.get(host);
+  LinearLayout body=new LinearLayout(host);body.setOrientation(LinearLayout.VERTICAL);
+  int pad=host.p.dp(16);body.setPadding(pad,pad,pad,pad);
+  CheckBox enabled=new CheckBox(host);
+  enabled.setText("Save on this phone · ہسٹری محفوظ کریں");
+  enabled.setChecked(store.tracking());
+  enabled.setOnCheckedChangeListener((v,on)->host.p.prefs.edit().putBoolean("keepHistory",on).apply());
+  body.addView(enabled);
+  TextView info=new TextView(host);
+  info.setText("Last 50 dictations, text only. Turning off stops new saves. Clear to delete saved text.\nصرف آخری 50 تحریریں۔ پرانی ہسٹری مٹانے کے لیے Clear دبائیں۔");
+  body.addView(info);
+  status=new TextView(host);body.addView(status);
+  list=new ListView(host);body.addView(list,new LinearLayout.LayoutParams(-1,0,1));
+  dialog=new AlertDialog.Builder(host).setTitle("History · ہسٹری").setView(body)
+   .setNegativeButton("Close",null).setPositiveButton("Clear",null).create();
+  dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+  dialog.show();dialog.getWindow().setLayout(-1,-1);
+  dialog.getButton(-1).setOnClickListener(v->new AlertDialog.Builder(host)
+   .setTitle("Delete all history?").setMessage("تمام محفوظ تحریریں حذف کریں؟")
+   .setNegativeButton("Cancel",null).setPositiveButton("Delete",(d,w)->load(true)).show());
+  load(false);
+ }
+ private void load(boolean clear){
+  dialog.getButton(-1).setEnabled(false);
+  store.io.execute(()->{
+   try{
+    List<String> rows=store.history(clear);
+    host.runOnUiThread(()->{
+     if(!dialog.isShowing()||host.isDestroyed())return;
+     status.setText(rows.isEmpty()?"No history · ہسٹری خالی ہے":"");
+     list.setAdapter(new ArrayAdapter<>(host,android.R.layout.simple_list_item_1,rows));
+     dialog.getButton(-1).setEnabled(!rows.isEmpty());
+    });
+   }catch(SQLiteException e){host.runOnUiThread(()->status.setText("Storage error. Reopen to retry."));}
+  });
+ }
+}

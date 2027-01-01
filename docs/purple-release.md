@@ -4,6 +4,7 @@ Read [project context](handoff.md) and [build prerequisites](../CONTRIBUTING.md)
 
 ## Signed builds
 
+- Purple 1.24, version code 25, 27,538,917 bytes. Local SHA-256 `cbd0ed2a1e92e70dbfa9ecf653f2acddb682728d15220b1d34809ed4e791f29a`.
 - Purple 1.23, version code 24, 27,538,920 bytes. Local SHA-256 `0326a595691b858a424778da149484966ac41dbb959bd500c3faabdb3fdc6513`. Rebuild JNI with prepare-tiny.ps1 for the runFile entry point. The separate models-v1 release contains five unchanged data files, licenses and SHA256SUMS.txt. Never overwrite those assets. For new model revisions publish a separate versioned data release with latest disabled, bump both the URL and local storage version and refresh the digest checks in CI.
 
 - Purple 1.22, version code 23, file `Bolo-Access-1.22.apk`, 448,145,225 bytes. Local SHA-256 `5ffd8ab5d19b91e826d4c0d00ba8d9f1017f948b921a05a389dc7717bef35007`.

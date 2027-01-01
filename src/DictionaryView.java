@@ -13,7 +13,7 @@ final class DictionaryView {
  private final Lexicon store;
  private final EditText search;
  private final TextView count;
- private final Button add;
+ private final Button add,archive;
  private final ListView list;
  private final AlertDialog dialog;
  private Map<String,String> entries=Collections.emptyMap();
@@ -24,6 +24,12 @@ final class DictionaryView {
   host=activity;p=host.p;store=Lexicon.get(host);
   LinearLayout body=column();
   search=field(body,"Search · لفظ تلاش کریں","");
+  archive=new Button(host);archive.setText("Previous words · پرانے الفاظ");
+  archive.setVisibility(View.GONE);body.addView(archive,-1,-2);
+  archive.setOnClickListener(v->new AlertDialog.Builder(host).setTitle("Previous words")
+   .setMessage("These entries matched the old built-in list on this phone. Restore missing words without replacing edits, or permanently delete the archived list.\n\nپرانی فہرست واپس لائیں یا حذف کریں۔ موجودہ الفاظ محفوظ رہیں گے۔")
+   .setNegativeButton("Cancel",null).setNeutralButton("Delete archive",(d,w)->resolve(false))
+   .setPositiveButton("Restore",(d,w)->resolve(true)).show());
   count=label(body,"Loading…");
   list=new ListView(host);
   list.setDividerHeight(p.dp(5));
@@ -68,6 +74,16 @@ final class DictionaryView {
    }catch(SQLiteException e){host.runOnUiThread(()->{if(active())count.setText("Could not open dictionary. Close and retry.");});}
   });
  }
+ private void resolve(boolean restore){
+  if(saving)return;
+  saving=true;
+  store.io.execute(()->{
+   try{
+    Map<String,String> data=store.resolveArchive(restore);
+    host.runOnUiThread(()->{saving=false;if(active()){entries=data;search.setText("");filter();}});
+   }catch(SQLiteException e){host.runOnUiThread(()->{saving=false;if(active())count.setText("Could not update. Retry.");});}
+  });
+ }
  private boolean active(){return dialog.isShowing()&&!host.isFinishing()&&!host.isDestroyed();}
  private LinearLayout column(){
   LinearLayout view=new LinearLayout(host);view.setOrientation(1);
@@ -87,16 +103,17 @@ final class DictionaryView {
   keys.clear();
   for(Map.Entry<String,String> e:entries.entrySet())
    if(e.getKey().toLowerCase(Locale.ROOT).contains(q)||e.getValue().toLowerCase(Locale.ROOT).contains(q))keys.add(e.getKey());
-  count.setText(keys.isEmpty()?"No matches · نیا لفظ شامل کریں":keys.size()+" / "+entries.size()+"   ·   تبدیلی کے لیے لفظ دبائیں");
+  archive.setVisibility(store.hasArchive?View.VISIBLE:View.GONE);
+  count.setText(entries.isEmpty()?"Empty · نیا لفظ شامل کریں":keys.isEmpty()?"No matches · نیا لفظ شامل کریں":keys.size()+" / "+entries.size()+"   ·   تبدیلی کے لیے لفظ دبائیں");
   ((BaseAdapter)list.getAdapter()).notifyDataSetChanged();
  }
  private void edit(String old){
   if(saving)return;
   LinearLayout body=column();
   label(body,"What Bolo heard · جو لکھا گیا");
-  EditText from=field(body,"کارفور",old==null?search.getText().toString().trim():old);
+  EditText from=field(body,"Original",old==null?search.getText().toString().trim():old);
   label(body,"Preferred spelling · درست لفظ");
-  EditText to=field(body,"Carrefour",old==null?"":entries.get(old));
+  EditText to=field(body,"Replacement",old==null?"":entries.get(old));
   TextView message=label(body,"");
   AlertDialog.Builder b=new AlertDialog.Builder(host).setTitle(old==null?"Add word · نیا لفظ":"Edit word · تبدیلی")
    .setView(body).setNegativeButton("Cancel",null).setPositiveButton("Save",null);

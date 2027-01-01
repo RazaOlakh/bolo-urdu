@@ -22,7 +22,7 @@ final class Groq {
  }
  static byte[] prefix(String b){
   return (field(b,"model","whisper-large-v3")+field(b,"language","ur")+field(b,"temperature","0")+
-   field(b,"prompt","پاکستانی اردو، English، Samsung Galaxy، Amazon، Carrefour، WhatsApp، Wispr Flow، Geovelo، Google Maps، navigation، delivery۔")+
+   field(b,"prompt","پاکستانی اردو اور English میں گفتگو۔")+
    "--"+b+"\r\nContent-Disposition: form-data; name=\"file\"; filename=\"speech.wav\"\r\nContent-Type: audio/wav\r\n\r\n").getBytes(UTF_8);
  }
  volatile HttpsURLConnection connection;

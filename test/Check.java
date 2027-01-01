@@ -1,6 +1,6 @@
 package app.bolo.urdumix;
 class Check {
- static void check(String a,String b){String c=Mix.clean(a,Mix.DEFAULTS);if(!c.equals(b)) throw new AssertionError(c);}
+ static void check(String a,String b){String c=Mix.clean(a,"");if(!c.equals(b)) throw new AssertionError(c);}
  public static void main(String[] args){
  String legacy=" کارفور = old\r\ninvalid\n=skip\nکارفور=Carrefour\nخالی=\nقیمت=2=2";
  java.util.Map<String,String> parsed=Mix.parse(legacy);
@@ -41,22 +41,16 @@ class Check {
  d.finishPart("مزید بات");d.stop();
  if(d.active()||!d.current().endsWith("اوکے مزید بات"))throw new AssertionError();
  System.out.println("Manual stop, silence and trailing words passed");
- check("آج میں نے سامسنگ گلیکسی اے 18 کی قیمت کارفور اور امیزون سے چیک کی ہے جو کہ تقریباً 208 یورو ہے۔","آج میں نے Samsung Galaxy A18 کی قیمت Carrefour اور Amazon سے چیک کی ہے جو کہ تقریباً 208 یورو ہے۔");
- check("سامسونگ گلیکسی اے ایٹین کی قیمت دوسو آٹھ یورو","Samsung Galaxy A18 کی قیمت 208 یورو");
- check("اے ۱۷ فائیو جی ۱۲۸ جی بی","A17 5G 128GB");
- check("مجھے WhatsApp پر لکھیں۔","مجھے WhatsApp پر لکھیں۔");
- check("اسامسنگ ٤ جی","اسامسنگ 4G");
- check("آج میں گھر پر ہوں","آج میں گھر پر ہوں");
- check("میں نے شام شاہ Galaxy A18 کی قیمت کار فور اور Amazon کی ایپ سے چیک کی","میں نے Samsung Galaxy A18 کی قیمت Carrefour اور Amazon کی ایپ سے چیک کی");
- check("شام شاہ گلیکسی اے ۱۸ اور سام سنگ Galaxy A17","Samsung Galaxy A18 اور Samsung Galaxy A17");
- check("شام شاہ کے گھر گئے","شام شاہ کے گھر گئے");
- check("وشپر فلو اور گوگل وائس ٹائپنگ","Wispr Flow اور Google Voice Typing");
- check("گروک کی اے پی آئی","Grok کی API");
- check("آپ بولو، میں سن رہا ہوں","آپ بولو، میں سن رہا ہوں");
- check("میں نے آج سامسانگلکشی ا18 کی کتی ہے کیمت Carrefour اور Amazon سے چیک کی ہے","میں نے آج Samsung Galaxy A18 کی کتی ہے قیمت Carrefour اور Amazon سے چیک کی ہے");
- check("سامسنگگلیکسی ا۱۷ کی کیمت","Samsung Galaxy A17 کی قیمت");
- check("ا18 اور 200 اور 600","ا18 اور 200 اور 600");
- check("سامشنگ لیکسی ا18 5G کاری فور دو سو چھ یورو","Samsung Galaxy A18 5G Carrefour 206 یورو");
+ check("سامسنگ کارفور ۱۷","سامسنگ کارفور 17");
+ if(!OldDefaults.matches("کارفور","Carrefour")||OldDefaults.matches("کارفور","New"))throw new AssertionError("migration");
+ if(!Mix.clean("لفظ","لفظ=one").equals("one")||!Mix.clean("لفظ","لفظ=two").equals("two"))throw new AssertionError("local rules");
+ check("لفظ","لفظ");
+ Dictation entry=new Dictation("earlier text");
+ if(!entry.spoken().isEmpty())throw new AssertionError();
+ entry.segment("new");
+ if(!entry.spoken().equals("new"))throw new AssertionError();
+ entry.finishPart("");entry.finishPart("words");
+ if(!entry.spoken().equals("new words"))throw new AssertionError();
  byte[] h=Groq.header(16000);
  java.nio.ByteBuffer buf=java.nio.ByteBuffer.wrap(h).order(java.nio.ByteOrder.LITTLE_ENDIAN);
  if(h.length!=44||buf.getInt(4)!=32036||buf.getInt(24)!=16000||buf.getInt(40)!=32000)throw new AssertionError();
@@ -65,7 +59,7 @@ class Check {
  if(Polish.safe("199.55 یورو","19955 یورو")||Polish.safe("A17","A70")||
     Polish.safe("اے سیونٹی","A17")||Polish.safe("فون نہیں","فون")||
     !Polish.safe("یہ 206 یورو ہے","یہ 206 یورو ہے۔")||
-    !Polish.prepare("گوگل پکسل ایٹ اے").equals("Google Pixel 8a"))throw new AssertionError();
+    !Polish.prepare("گوگل پکسل ایٹ اے").equals("گوگل پکسل ایٹ اے"))throw new AssertionError();
  for(String[] pair:new String[][]{
   {"کیا Save کا بٹن ہے","کیا Shut کا بٹن ہے"},
   {"کیا Send کا بٹن ہے","کیا Save کا بٹن ہے"},
@@ -109,7 +103,7 @@ class Check {
  check(said,said);
  check("مجھے جات نہیں رہنے دو۔","مجھے جات نہیں رہنے دو۔");
  System.out.println("6 correction checks and Urdu word loss tests passed");
- System.out.println("16 text checks and Groq WAV/multipart checks passed");
+ System.out.println("Personal dictionary checks and Groq WAV/multipart checks passed");
  }
 }
 

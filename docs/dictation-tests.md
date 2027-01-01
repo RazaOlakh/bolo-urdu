@@ -2,6 +2,10 @@
 
 Return to the [project handoff](handoff.md). Use invented test sentences. Never ask for an API key in chat or upload personal audio to Git.
 
+## Personal storage 1.24
+
+On separate test profiles check a blank installation and an in-place purple upgrade. Seed the older app with a fictional custom rule, an edited default and a deleted default. Check that edits survive, deleted words stay absent and only old exact matches appear under Previous words. Test restore after adding a conflicting key and test archive deletion separately. Restart each time. Verify History starts off, then opt in, dictate twice without clearing, and confirm separate entries. Check the bubble, comparison exclusion, 50-entry limit, disabling, clearing and dictionary persistence. These phone checks are pending.
+
 ## Samsung phone report for 1.23
 
 The user reported that direct insertion worked while Advanced Protection was temporarily paused, after Android allowed restricted settings for Bolo and the Direct typing service was enabled. With protection back on, the next dictation required a manual paste. This is a functional result on one phone. The follow-up screenshot showed the Bolo 1.23 Direct typing row greyed out under Accessibility → Installed apps. This shows the control was unavailable. The underlying switch state and editor connection were not visible. Do not assume the permission was permanently revoked. The model download and airplane-mode tests remain separate.
@@ -33,7 +37,7 @@ The desktop comparison paired the base test clip and 12 FLEURS clips by ID with 
 
 1. Open **Voice**. Set a Groq key privately in the app if needed. Saving selects Groq, so reselect the preferred engine before testing. Verify the microphone permission.
 2. Open **Compare & test → Record once** and review the prompt. After confirmation and Stop, this test sends the same recording to Groq even if the everyday engine is offline. Stay in the app until both results appear.
-3. Speak one sentence, including natural pauses. Tap **Stop**. Check **Last result** within 5 minutes. Comparison uses raw transcripts before AI correction and local spelling rules. The Groq prompt includes familiar brands. Include unfamiliar names to reduce bias. TinyASR uses one language, Urdu.
+3. Speak one sentence, including natural pauses. Tap **Stop**. Check **Last result** within 5 minutes. Comparison uses raw transcripts before AI correction and local spelling rules. The 1.24 Groq prompt omits brand examples. Test unfamiliar names too. TinyASR uses one language, Urdu.
 4. Score missing and added words, exact English spelling, script, digits, prices, negation and first and last words separately. Count a failed request as an error condition, not a valid transcript. Repeat in quiet and with background noise. Report the sample count and both results.
 5. Test normal bubble dictation separately with the saved dictionary and optional Groq AI correction. For Groq, inspect the raw Whisper text, AI proposal and acceptance state, local rules and final draft. Clear temporary results after review.
 

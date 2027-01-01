@@ -30,7 +30,7 @@ jobs:
           mkdir classes
           javac --release 11 -encoding UTF-8 -d classes src/ModelPack.java test/PackCheck.java
           java -cp classes app.bolo.urdumix.PackCheck
-          javac --release 11 -encoding UTF-8 -cp "$jar" -d classes src/{Groq,Dictation,Mix,Review,Polish,TouchGuide}.java test/Check.java
+          javac --release 11 -encoding UTF-8 -cp "$jar" -d classes src/{Groq,Dictation,Mix,OldDefaults,Review,Polish,TouchGuide}.java test/Check.java
           java -cp classes app.bolo.urdumix.Check
       - name: Validate signed APKs and publish draft
         env:
@@ -54,7 +54,7 @@ jobs:
             file="Bolo-Urdu-$v.apk"
             package=app.bolo.urdumix
             cert=e604c6421c6add0c2e4de84e4d564c836621daacd3d576458cb883c9eeb9c9a8
-            if [[ "$v" == 1.20 || "$v" == 1.21 || "$v" == 1.22 || "$v" == 1.23 ]]; then
+            if [[ "$v" == 1.20 || "$v" == 1.21 || "$v" == 1.22 || "$v" == 1.23 || "$v" == 1.24 ]]; then
               file="Bolo-Access-$v.apk"
               package=app.bolo.urdumix.access
               cert=66054f6af71f3fbda947649b15d4fb47874732e42f9dce302f6655e05c63ec40
@@ -64,7 +64,7 @@ jobs:
             grep -Fx "Signer #1 certificate SHA-256 digest: $cert" cert.txt
             "$tools/aapt2" dump badging "$file" > info.txt
             grep -F "package: name='$package'" info.txt | grep -F "versionName='$v'"
-            if [[ "$v" == 1.22 || "$v" == 1.23 ]]; then
+            if [[ "$v" == 1.22 || "$v" == 1.23 || "$v" == 1.24 ]]; then
               for notice in Bolo Kotlin ONNXRuntime Sherpa Whisper TinyASR Silero; do
                 unzip -p "$file" "assets/licenses/$notice.txt" > notice.txt
                 test -s notice.txt
@@ -72,7 +72,7 @@ jobs:
               unzip -p "$file" assets/licenses/Bolo.txt | tr -d '\r' > notice.txt
               tr -d '\r' < LICENSE | cmp - notice.txt
             fi
-            if [[ "$v" == 1.23 ]]; then
+            if [[ "$v" == 1.23 || "$v" == 1.24 ]]; then
               test "$(stat -c %s "$file")" -lt 35000000
               unzip -Z1 "$file" > entries.txt
               if grep -E '\.(tzf|onnx)$|small-tokens.txt$' entries.txt; then exit 1; fi

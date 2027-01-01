@@ -4,15 +4,21 @@
 
 [Data and privacy](PRIVACY.md) · [Verify the signer](SECURITY.md) · [Build or contribute](CONTRIBUTING.md)
 
-## New in 1.23
+## New in 1.24
+
+A new installation starts with an **empty dictionary**. Open **Dictionary → + Add word** to save your own spelling pairs on this device. When updating, keep the old app installed. Custom entries stay active. Exact matches to the previous built-in list are stored separately on that phone. Use **Dictionary → Previous words → Restore** to bring them back without replacing your edits, or **Delete archive** to discard them.
+
+**History → Save on this phone** is off by default. Turn it on to keep the last 50 dictations as text. Turning it off stops new saves. **History → Clear → Delete** removes the saved entries without touching your dictionary. Bolo does not sync these lists. Online dictation still sends speech to the selected provider.
+
+## Models and upgrades
 
 The APK is **27.5 MB**. Use **Phone speech service** or **Groq** without downloading any Bolo models. For local dictation, open **Offline models** and choose **Download** for TinyASR (45.1 MB) or Whisper Small (375.5 MB). Prefer Wi-Fi. Wait for **Ready**, then tap **Use model** or close if already selected. Pause, Resume and Remove are in the same screen. If Android stops the app, reopen it and resume. A server may restart an interrupted file.
 
-Update purple 1.20–1.22 in place. Earlier bundled models disappear with the old APK. Download only the ones you want. Bolo keeps your selected engine and will prompt for missing weights before recording. Comparison also needs TinyASR. Your existing spelling rules are imported into a local SQLite dictionary. Search in either language and tap a result to edit it. The database holds spelling pairs only. Open **Voice** to choose **TinyASR · Urdu · Offline**. Tap **Mic**, speak, then tap **Stop**. The bubble uses the same engine. The screenshots below show the earlier layout.
+Update purple 1.20–1.23 in place. Earlier bundled models disappear with the old APK. Download only the ones you want. Bolo keeps your selected engine and will prompt for missing weights before recording. Comparison also needs TinyASR. Your existing spelling rules are imported into a local SQLite dictionary. Search in either language and tap a result to edit it. Open **Voice** to choose **TinyASR · Urdu · Offline**. Tap **Mic**, speak, then tap **Stop**. The bubble uses the same engine. The screenshots below show the earlier layout.
 
-To try mixed speech, set your Groq key under **Voice**. Open **Compare & test → Record once**, confirm **Record**, speak a sentence and tap **Stop**. Try “آج میں نے Samsung Galaxy A18 کی قیمت 206 یورو دیکھی۔” Check spelling, missing words and digits. Bolo sends this one recording to Groq even if you normally use offline dictation. It shows both transcripts before correction and dictionary substitutions. Groq uses Bolo’s usual prompt with example brand names. Try unfamiliar names too. Reopen **Last result** within 5 minutes.
+To try mixed speech, set your Groq key under **Voice**. Open **Compare & test → Record once**, confirm **Record**, speak a sentence and tap **Stop**. Try “آج کی meeting صبح 10 بجے ہے۔” Check spelling, missing words and digits. Bolo sends this one recording to Groq even if you normally use offline dictation. It shows both transcripts before correction and dictionary substitutions. The Groq prompt does not include your spelling list. Try unfamiliar names too. Reopen **Last result** within 5 minutes.
 
-> **Purple Bolo 1.23** installs alongside [green Bolo 1.19](https://github.com/RazaOlakh/bolo-urdu/releases/tag/v1.19). Your settings, dictionary and API key stay in the original app. Enable only one bubble at a time. If Advanced Protection blocks direct typing, keep it on and tap Paste on your keyboard.
+> **Purple Bolo 1.24** installs alongside [green Bolo 1.19](https://github.com/RazaOlakh/bolo-urdu/releases/tag/v1.19). Your settings, dictionary and API key stay in the original app. Enable only one bubble at a time. If Advanced Protection blocks direct typing, keep it on and tap Paste on your keyboard.
 
 **Speak in Urdu, keep English names in English, and use the keyboard you already know.** Bolo turns speech into text you can paste into messages, notes and other apps. After downloading a model, you can dictate offline without signing in.
 
@@ -39,7 +45,7 @@ Tap any image to enlarge it. The outer screenshots show Bolo’s controls and a 
 ## Install on your phone
 
 1. Open the **[latest release](https://github.com/RazaOlakh/bolo-urdu/releases/latest)** on your Android phone. Scroll down to **Assets** and expand it if needed.
-2. Tap the file ending in **.apk**. For version 1.23, choose **Bolo-Access-1.23.apk**. The ZIP and TAR files contain code for developers.
+2. Tap the file ending in **.apk**. For version 1.24, choose **Bolo-Access-1.24.apk**. The ZIP and TAR files contain code for developers.
 3. Wait for the download to finish. Open **My Files → Downloads** or your browser’s downloads and tap the APK. [Optional file check](#verify-a-download).
 4. If Android asks whether this browser or file manager may install apps, review the source first. If you allow it, turn that permission back off after installation. Keep your phone’s security protections enabled. If installation is blocked by policy, stop there.
 5. Tap **Install**, then **Open**. For an update, install the new APK over the existing app to preserve settings.
@@ -110,10 +116,10 @@ Tap **Save** and try the phrase again. Use specific phrases to avoid changing un
 
 ## Verify a download
 
-Each [release](https://github.com/RazaOlakh/bolo-urdu/releases) includes **SHA256SUMS.txt**. It lists a fingerprint for each APK. On Windows, open PowerShell in the download folder and run this command for version 1.23.
+Each [release](https://github.com/RazaOlakh/bolo-urdu/releases) includes **SHA256SUMS.txt**. It lists a fingerprint for each APK. On Windows, open PowerShell in the download folder and run this command for version 1.24.
 
 ```powershell
-Get-FileHash .\Bolo-Access-1.23.apk -Algorithm SHA256
+Get-FileHash .\Bolo-Access-1.24.apk -Algorithm SHA256
 ```
 
 Compare every character of the hash with the line for that file. Uppercase and lowercase are equivalent. If they differ, discard the download.

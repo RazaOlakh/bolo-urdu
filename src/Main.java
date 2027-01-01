@@ -126,6 +126,7 @@ public class Main extends Activity {
   p.button(p.row(),"Offline models   ·   ماڈل ڈاؤن لوڈ کریں",false,()->models(ModelPack.TINY));
   Button floating=section("Bubble settings   ·   ببل کی سیٹنگز");
   p.button(p.row(),"📁   Dictionary   ·   اپنی لغت",false,this::dictionary);
+  p.button(p.row(),"History   ·   ہسٹری",false,()->new HistoryView(this));
   Button lab=section("Compare & test   ·   موازنہ");
   int start=p.getChildCount();
   p.button(p.row(),"Record once · TinyASR vs Groq",true,()->{
@@ -133,17 +134,17 @@ public class Main extends Activity {
    if(!ModelPack.TINY.ready(ModelDialog.folder(this))){models(ModelPack.TINY);return;}
    if(!p.prefs.contains("sealed")){voice.performClick();Toast.makeText(this,"Set your Groq API key first",1).show();return;}
    new AlertDialog.Builder(this).setTitle("Compare one recording?")
-    .setMessage("After Stop, this recording goes to Groq and runs locally on TinyASR. No AI edits or dictionary. Results stay in memory for 5 minutes. Your usual engine stays selected.\n\nایک ہی آواز دونوں ماڈلز کو ملے گی۔ مثال کے طور پر کہیں\nآج میں نے Carrefour اور Amazon پر Samsung Galaxy A18 کی قیمت 206 یورو دیکھی۔")
+    .setMessage("After Stop, this recording goes to Groq and runs locally on TinyASR. No AI edits or dictionary. Results stay in memory for 5 minutes. Your usual engine stays selected.\n\nایک ہی آواز دونوں ماڈلز کو ملے گی۔ مثال کے طور پر کہیں\nآج کی meeting صبح 10 بجے ہے۔")
     .setNegativeButton("Cancel",null).setPositiveButton("Record",(d,w)->{
      if(!p.busy){lab.performClick();s.scrollTo(0,0);p.listen(true);}
     }).show();
   });
   p.button(p.row(),"Last result · 5 min",false,this::compare);
-  Button trial=p.button(p.row(),"Test Urdu · اب مجھے یاد نہیں رہنے دو",false,()->{});
+  Button trial=p.button(p.row(),"Test Urdu · آج بارش نہیں ہو رہی۔",false,()->{});
   trial.setOnClickListener(v->{
    trial.setEnabled(false);trial.setText("Testing…");
    new Thread(()->{
-    Review r=new Review("اب مجھے یاد نہیں رہنے دو");
+    Review r=new Review("آج بارش نہیں ہو رہی۔");
     try{Polish.correct(new Groq(),Vault.read(p.prefs),r);}catch(Exception e){r.state="Check key";}
     runOnUiThread(()->{
      trial.setText("Urdu test · "+r.state+" · "+r.output);

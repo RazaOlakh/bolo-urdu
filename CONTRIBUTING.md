@@ -77,4 +77,4 @@ On the first build the signer creates a separate PKCS12 keystore in the local Wi
 
 ### TinyASR and the purple update
 
-Before building 1.23, install Git, Python 3, Rust stable with the aarch64-linux-android target and Android NDK r27d on Windows. Set ANDROID_NDK_HOME to the NDK root. Run ./prepare-tiny.ps1 with PowerShell 7.3+ to verify source and model hashes and build the ARM64 JNI library. Then run ./build.ps1 -Access with the existing BoloKit prerequisites. Never distribute a different signing key as an update. The release workflow checks the purple package and signing certificate for 1.20 through 1.23.
+Before building 1.24, install Git, Python 3, Rust stable with the aarch64-linux-android target and Android NDK r27d on Windows. Set ANDROID_NDK_HOME to the NDK root. Run ./prepare-tiny.ps1 with PowerShell 7.3+ to verify source and model hashes and build the ARM64 JNI library. Then run ./build.ps1 -Access with the existing BoloKit prerequisites. Never distribute a different signing key as an update. The release workflow checks the purple package and signing certificate for 1.20 through 1.23.

@@ -19,6 +19,7 @@ class Panel extends LinearLayout {
  boolean busy=false;
  boolean phoneReady=false;
  Dictation session;
+ boolean recordHistory;
  long started;
  int failures;
  static long now(){return SystemClock.elapsedRealtime();}
@@ -91,6 +92,11 @@ class Panel extends LinearLayout {
  void finishText(){
   session.stop();end();displayDraft();accept.setEnabled(!draft.isEmpty());
   if(draft.isEmpty()){label.setText("متن نہیں ملا، دوبارہ بولیں");return;}
+  if(recordHistory){
+   recordHistory=false;
+   Lexicon store=Lexicon.get(c);
+   store.remember(Mix.clean(session.spoken(),store.rules()));
+  }
   if(sink==null){label.setText("متن تیار ہے");return;}
   if(sink.put(draft)){reset();label.setText("متن لکھ دیا گیا");}
   else label.setText("متن درج نہیں ہوا، Insert دبائیں");
@@ -120,11 +126,11 @@ class Panel extends LinearLayout {
   boolean online=compare||prefs.getBoolean("groq",false);
   boolean tiny=compare||(!online&&prefs.getBoolean("tiny",false));
   if(tiny||online||prefs.getBoolean("local",false)){
-   session=new Dictation(draft);busy=true;mic.setText("Stop");accept.setEnabled(false);
+   recordHistory=!compare&&Lexicon.get(c).tracking();session=new Dictation(draft);busy=true;mic.setText("Stop");accept.setEnabled(false);
    label.setText("مائیک تیار ہو رہا ہے …");local=new LocalSpeech(this,++generation,online,tiny,compare);local.start();return;
   }
   if(!SpeechRecognizer.isRecognitionAvailable(c)){label.setText("فون کی Speech service دستیاب نہیں");return;}
-  session=new Dictation(draft);failures=0;busy=true;mic.setText("Stop");accept.setEnabled(false);
+  recordHistory=!compare&&Lexicon.get(c).tracking();session=new Dictation(draft);failures=0;busy=true;mic.setText("Stop");accept.setEnabled(false);
   startPart();
  }
  void complete(String result,int code){

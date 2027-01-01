@@ -2,8 +2,8 @@ package app.bolo.urdumix;
 import android.widget.*;
 final class Examples {
  static final String[][] tests={
- {"میں نے آج Carrefour اور Amazon پر Samsung Galaxy A18 5G کی قیمت چیک کی ہے جو تقریباً 206 یورو ہے۔ لیکن میں اسے صرف navigation اور delivery کے لیے خریدنا چاہتا ہوں۔","Carrefour","Amazon","Samsung Galaxy A18 5G","206 یورو","navigation","delivery"},
- {"کل میں ویلنسیا میں میڈیا مارکٹ گیا تھا جہاں گوگل پکسل ایٹ اے اور مٹرولا موٹو جی ففٹی سکس کی قیمتیں دیکھیں۔ لیکن مجھے Samsung Galaxy اے سیونٹی زیادہ پسند آیا۔","Valencia","MediaMarkt","Google Pixel 8a","Motorola Moto G56","اے سیونٹی"},
+ {"آج کی meeting صبح 10 بجے ہے۔","meeting","10"},
+ {"مجھے پائتھن میں کوڈ لکھنا ہے۔","Python"},
  {"مجھے واٹس ایپ پر پیغام بھیجیں۔","WhatsApp"},
  {"میں نے گوگل میپس کھولا۔","Google Maps"},
  {"یہ قیمت 199.55 یورو ہے۔","199.55 یورو"},

@@ -4,7 +4,9 @@ package app.bolo.urdumix;
 final class Dictation {
  private String saved,parts="",pending="";
  private boolean listening=true;
- Dictation(String existing){saved=existing;}
+ private final String initial;
+ Dictation(String existing){initial=saved=existing;}
+ String spoken(){String all=current();return initial.isEmpty()?all:all.startsWith(initial+" ")?all.substring(initial.length()+1):"";}
  boolean active(){return listening;}
  void stop(){listening=false;}
  static String join(String a,String b){return a.isEmpty()?b:b.isEmpty()?a:a+" "+b;}

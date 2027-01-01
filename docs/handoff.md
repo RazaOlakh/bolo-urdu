@@ -6,6 +6,14 @@ Start with the [English](../README.md) or [Urdu](../README.ur.md) user guide. Fo
 
 The maintainer explicitly wants Bolo public. Keep the existing MIT license for original work, bundle attribution with APKs, and review each new dependency separately. Maintain [privacy information](../PRIVACY.md), [both signing fingerprints](../SECURITY.md) and build instructions. Keep user credentials and fixtures outside the public tree. Never upload the parent workspace.
 
+## 1.24 personal storage
+
+The maintainer wants no shared starter dictionary or personal history in releases. [Lexicon](../src/Lexicon.java) schema 2 starts empty. Legacy preferences and v1 SQLite upgrades separate exact matches via [OldDefaults](../src/OldDefaults.java) fingerprints. Old versions did not record provenance. An identical manually entered pair also moves to the local archive, so offer Restore or Delete in DictionaryView. Restore skips collisions. Remove the obsolete list preference only after successful opening. No bundled brand list in Mix or Groq. Keep real user data out of fixtures and builds.
+
+[HistoryView](../src/HistoryView.java) manages opt-in last-50 local text and clear. Panel records only new session text via Dictation.spoken(), with consent checked before recording and saving. The five-minute comparison remains separate. These lists belong to one installation, with no cross-device sync.
+
+Desktop Java, model pack and SQLite checks passed. All 67 distinct former pairs matched the migration fingerprints. No literal pair in the signed DEX and no database file in the APK. Pending physical upgrade and fresh-install checks in the [test plan](dictation-tests.md). Previous releases and Git history still include the old public defaults.
+
 ## 1.23 optional models
 
 The maintainer requested smaller app downloads. [ModelDialog](../src/ModelDialog.java) manages two optional packs via [ModelPack](../src/ModelPack.java). The signed APK contains the runtimes and notices. Only data files are downloaded, each into private no-backup storage under speech-v1. Completed files are promoted from partial files after length and SHA-256 checks. A user must resume interrupted work after process death. The app preserves offline selections on upgrades and checks availability before capture. Never silently route offline audio to the cloud.
@@ -14,7 +22,7 @@ The comparison requires TinyASR and a Groq key. The 1.22 SQLite dictionary, bubb
 
 ## 1.22 update
 
-The maintainer requested a friendlier UI and SQLite. [DictionaryView](../src/DictionaryView.java) supports bilingual substring search, separate input fields, duplicate warnings and confirmed deletion. [Lexicon](../src/Lexicon.java) imports the effective 1.21 rules into dictionary.db on first creation, using the last value for duplicate spellings. An empty old dictionary stays empty. Original legacy text remains as a local fallback. Edits go to SQLite only. The bubble and the app share a cached rule snapshot. Audio, transcripts and API keys stay out of this database. An older build cannot see subsequent SQLite edits.
+The maintainer requested a friendlier UI and SQLite. [DictionaryView](../src/DictionaryView.java) supports bilingual substring search, separate input fields, duplicate warnings and confirmed deletion. [Lexicon](../src/Lexicon.java) imports the effective 1.21 rules into dictionary.db on first creation, using the last value for duplicate spellings. An empty old dictionary stays empty. Through 1.23 original legacy text remained as a local fallback. Edits go to SQLite only. The bubble and the app share a cached rule snapshot. Through 1.23 this database held only spelling pairs. An older build cannot see subsequent SQLite edits.
 
 The signed purple 1.22 build passed desktop checks. Test the upgrade and keyboard layout on a physical phone before claiming device success. The earlier product history follows.
 
@@ -56,6 +64,6 @@ All Java links refer to the shared source package. The purple build rewrites the
 ## Next session
 
 1. Purple 1.23 was installed and the bubble tested. Keep Advanced Protection and Auto Blocker enabled. With protection restored, the Direct typing entry was greyed out in Android settings. Do not repeat the permission setup by default.
-2. Check dictionary persistence, bubble behaviour and offline output, then run [the same-recording comparison](dictation-tests.md). Check English names outside the prompt before recommending a default.
+2. Check dictionary persistence, bubble behaviour and offline output, then run [the same-recording comparison](dictation-tests.md). Check unfamiliar English names before recommending a default.
 3. Investigate remaining word losses at the stage where they occur. Keep the fallback until a supported insertion path is demonstrated on a protected device. No silent send or secret collection.
 4. Record the device result, version and remaining questions here. Keep personal samples local. Follow [delivery instructions](../AGENTS.md).

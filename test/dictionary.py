@@ -1,11 +1,14 @@
 """Exercise the Android dictionary SQL contract using a temporary SQLite file."""
+from contextlib import closing
 from pathlib import Path
 import re
 import sqlite3
 import tempfile
 
 source = (Path(__file__).resolve().parents[1] / "src/Lexicon.java").read_text(encoding="utf-8")
-schema = re.search(r'db.execSQL\("([^"]+)"', source)[1]
+assert "Mix.DEFAULTS" not in source and 'getString("list","")' in source
+assert "DEFAULTS" not in (Path(__file__).resolve().parents[1] / "src/Mix.java").read_text(encoding="utf-8")
+schema = re.search(r'db.execSQL\("(CREATE TABLE words [^"]+)"', source)[1]
 select = re.search(r'rawQuery\("([^"]+)"', source)[1]
 
 with tempfile.TemporaryDirectory() as work:
@@ -38,4 +41,29 @@ with tempfile.TemporaryDirectory() as work:
     db = sqlite3.connect(path)
     assert db.execute(select).fetchall() == [("O'Brien", "2=2"), ("سیم سنگ", "Samsung Galaxy")]
     db.close()
-print("SQLite rollback, uniqueness, update, delete and persistence passed")
+    def sql(prefix):
+        return next(q for q in re.findall(r'(?:execSQL|rawQuery)\("([^"]+)"', source) if q.startswith(prefix))
+
+    for name in ("words.db", "fresh.db"):
+        with closing(sqlite3.connect(Path(work) / name)) as db, db:
+            if name == "fresh.db":
+                db.execute(schema)
+            db.execute(sql("CREATE TABLE archived"))
+            db.execute(sql("CREATE TABLE history"))
+            history = sql("SELECT body")
+            assert not db.execute(history).fetchall()
+            if name == "fresh.db":
+                assert not db.execute(select).fetchall()
+                continue
+            db.executemany("INSERT INTO archived VALUES (?,?)", [("O'Brien", "old"), ("test", "original")])
+            db.execute(sql("INSERT OR IGNORE"))
+            db.execute(sql("DELETE FROM archived"))
+            assert dict(db.execute(select))["O'Brien"] == "2=2"
+            assert dict(db.execute(select))["test"] == "original"
+            for i in range(55):
+                db.execute("INSERT INTO history(body) VALUES (?)", (str(i),))
+                db.execute(sql("DELETE FROM history WHERE"))
+            assert list(db.execute(history)) == [(str(i),) for i in range(54, 4, -1)]
+            db.execute('DELETE FROM history')
+            assert not db.execute(history).fetchall() and len(list(db.execute(select))) == 3
+print("SQLite isolation, rollback, persistence, restore conflicts, history cap and clear passed")
