@@ -30,3 +30,7 @@
 !/docs/compare.jpg
 !/docs/accessibility-review.md
 !/sign-access.ps1
+!/AGENTS.md
+!/prepare-tiny.ps1
+!/native/
+!/native/tiny.c

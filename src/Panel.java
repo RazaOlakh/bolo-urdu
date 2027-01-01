@@ -38,15 +38,15 @@ class Panel extends LinearLayout {
  }
  Button button(LinearLayout row,String name,boolean primary,Runnable action){
   Button b=new Button(c);b.setText(name);b.setAllCaps(false);b.setTextSize(15);b.setPadding(dp(3),0,dp(3),0);
-  b.setTextColor(primary?0xff09202c:0xffe6f4fa);b.setBackground(bg(primary?0xff61e2c7:0xff213949,dp(26)));
+  b.setTextColor(primary?0xff09202c:0xffe6f4fa);b.setBackground(bg(primary?0xffc7b5ff:0xff363149,dp(16)));
   b.setMinHeight(dp(49));b.setSingleLine(false);
   LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1);lp.setMargins(dp(3),dp(4),dp(3),dp(4));row.addView(b,lp);
   b.setOnClickListener(v->action.run());return b;
  }
  Panel(Context context,Sink output){
   super(context);c=context;sink=output;prefs=c.getSharedPreferences("words",0);
-  setBackgroundColor(0xff0c1c27);setPadding(dp(10),dp(6),dp(10),dp(8));setOrientation(VERTICAL);
-  label=line("BOLO   /   اردو + English",14,0xff75e4c9);
+  setBackgroundColor(0xff141320);setPadding(dp(10),dp(6),dp(10),dp(8));setOrientation(VERTICAL);
+  label=line("BOLO   /   اردو + English",14,0xffcabbff);
   preview=line("مائیک دبائیں اور اردو میں بولیں",18,0xfff3f6fa);
   preview.setMinHeight(dp(60));preview.setMaxLines(3);preview.setMovementMethod(new android.text.method.ScrollingMovementMethod());
   LinearLayout controls=row();
@@ -98,21 +98,23 @@ class Panel extends LinearLayout {
  void stopNow(){
   if(!session.active())return;
   session.stop();mic.setEnabled(false);label.setText("آخری الفاظ …");
-  if(local!=null){if(local.cloud!=null)label.setText("Groq · Transcribing…");local.stop=true;return;}
+  if(local!=null){if(local.tiny)label.setText("TinyASR …");else if(local.cloud!=null)label.setText("Groq · Transcribing…");local.stop=true;return;}
   if(recognizer==null){finishText();return;}
   int id=generation;
   recognizer.stopListening();
   postDelayed(()->{if(generation==id)complete("",0);},5000);
  }
- void listen(){
+ void listen(){listen(false);}
+ void listen(boolean compare){
   if(busy){stopNow();return;}
   if(c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
    if(c instanceof Main)((Main)c).permission();else error(9);return;
   }
-  boolean online=prefs.getBoolean("groq",false);
-  if(online||prefs.getBoolean("local",false)){
+  boolean online=compare||prefs.getBoolean("groq",false);
+  boolean tiny=compare||(!online&&prefs.getBoolean("tiny",false));
+  if(tiny||online||prefs.getBoolean("local",false)){
    session=new Dictation(draft);busy=true;mic.setText("Stop");accept.setEnabled(false);
-   label.setText("مائیک تیار ہو رہا ہے …");local=new LocalSpeech(this,++generation,online);local.start();return;
+   label.setText("مائیک تیار ہو رہا ہے …");local=new LocalSpeech(this,++generation,online,tiny,compare);local.start();return;
   }
   if(!SpeechRecognizer.isRecognitionAvailable(c)){label.setText("فون کی Speech service دستیاب نہیں");return;}
   session=new Dictation(draft);failures=0;busy=true;mic.setText("Stop");accept.setEnabled(false);

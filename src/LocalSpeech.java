@@ -14,11 +14,11 @@ final class LocalSpeech {
  final int id;
  final AssetManager assets;
  final Groq cloud;
- final boolean correct;
+ final boolean correct,tiny,compare;
  final long tap=Panel.now();
  volatile boolean ready;
  long latency;
- LocalSpeech(Panel p,int token,boolean online){panel=p;id=token;assets=p.c.getAssets();correct=online&&p.prefs.getBoolean("polish",false);cloud=online?new Groq():null;}
+ LocalSpeech(Panel p,int token,boolean online,boolean tiny,boolean compare){this.tiny=tiny;this.compare=compare;panel=p;id=token;assets=p.c.getAssets();correct=online&&p.prefs.getBoolean("polish",false);cloud=online?new Groq():null;}
  void cancel(){cancel=true;if(cloud!=null)cloud.cancel();}
  void start(){new Thread(this::capture,"BoloAudio").start();}
  void fail(){
@@ -49,6 +49,35 @@ final class LocalSpeech {
    });
   }catch(Exception e){fail(cloud.error);}
  }
+ void tinyDecode(short[] audio,int size){
+  if(cancel)return;
+  String result;
+  try{result=new Tiny().decode(assets,audio,size,this);}
+  catch(Exception|LinkageError e){fail(100);return;}
+  if(cancel)return;
+  if(!compare){
+   panel.post(()->{
+    if(cancel||id!=panel.generation)return;
+    if(!result.isEmpty())panel.session.segment(result);
+    else {panel.error(103);return;}
+    panel.finishText();
+   });
+   return;
+  }
+  panel.post(()->{if(!cancel&&id==panel.generation)panel.label.setText("Groq …");});
+  String other;
+  try{other=cloud.send(Vault.read(panel.prefs),audio,size);}
+  catch(Exception e){other="";}
+  String report="TinyASR · Urdu\n"+(result.isEmpty()?"—":result)+"\n\nGroq · Whisper Large V3\n"+
+    (other.isEmpty()?"No transcript · check connection, key and quota":other);
+  panel.post(()->{
+   if(cancel||id!=panel.generation)return;
+   panel.end();
+   panel.label.setText("Comparison ready · 5 min");
+   Main.remember(report);
+   ((Main)panel.c).compare();
+  });
+ }
  void capture(){
   AudioRecord mic=null;
   try{
@@ -70,7 +99,7 @@ final class LocalSpeech {
     }
     n+=count;
     if(n==raw.length){
-     if(cloud!=null){
+     if(tiny||cloud!=null){
       if(n==Groq.MAX)break;
       raw=Arrays.copyOf(raw,Math.min(Groq.MAX,n*2));continue;
      }
@@ -80,13 +109,19 @@ final class LocalSpeech {
     }
    }
    mic.stop();
-   if(cloud!=null){
+   if(tiny||cloud!=null){
     mic.release();mic=null;
     if(!stop&&!cancel){
      panel.post(()->{if(!stop&&!cancel)android.widget.Toast.makeText(panel.c,"10 min limit · Tap Stop to transcribe",1).show();});
      while(!stop&&!cancel)android.os.SystemClock.sleep(100);
     }
-    if(!cancel)upload(raw,n);
+    if(!cancel){
+     if(tiny){
+      final short[] audio=raw;
+      final int size=n;
+      worker.execute(()->tinyDecode(audio,size));
+     }else upload(raw,n);
+    }
     return;
    }
    if(!cancel)queue(Arrays.copyOf(raw,n),true);

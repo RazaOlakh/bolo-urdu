@@ -15,15 +15,15 @@ public class Main extends Activity {
   timer.postDelayed(forget,300000);
  }
  void compare(){
-  if(last==null||Panel.now()>=expiry){last=null;Toast.makeText(this,"Record with Groq first · Results expire in 5 minutes",1).show();return;}
-  AlertDialog d=new AlertDialog.Builder(this).setTitle("Last Groq dictation").setMessage(last)
+  if(last==null||Panel.now()>=expiry){last=null;Toast.makeText(this,"Record with Groq or compare first · Results expire in 5 minutes",1).show();return;}
+  AlertDialog d=new AlertDialog.Builder(this).setTitle("Last result").setMessage(last)
    .setPositiveButton("Close",null).setNeutralButton("Clear",(dialog,w)->last=null).create();
   d.show();
  }
  Panel p;
  Button bubble,direct;
  boolean setup;
- TextView typingStatus,bubbleHeading;
+ TextView typingStatus;
  void option(String name,String key){
   CheckBox box=new CheckBox(this);
   box.setText(name);box.setMinHeight(p.dp(48));
@@ -107,21 +107,33 @@ public class Main extends Activity {
  void permission(){requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},1);}
  public void onCreate(Bundle b){
   super.onCreate(b);
-  ScrollView s=new ScrollView(this);s.setBackgroundColor(0xff0c1c27);
+  ScrollView s=new ScrollView(this);s.setBackgroundColor(0xff141320);
   s.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(0,i.getSystemWindowInsetTop(),0,i.getSystemWindowInsetBottom());return i;});
   LinearLayout body=new LinearLayout(this);body.setOrientation(1);s.addView(body);setContentView(s);
-  Panel intro=new Panel(this,null);intro.removeAllViews();
-  body.addView(intro);intro.setPadding(24,60,24,16);
-  intro.line("Bolo",36,0xff61e2c7);
-  intro.line("اردو بولیں، نام English میں لکھیں",20,0xffffffff);
-  intro.line("فون کی Speech service آواز آن لائن بھی بھیج سکتی ہے۔ مائیک صرف بٹن دبانے پر چلتا ہے۔",15,0xffb7ccda);
+  body.setPadding(0,24,0,48);
   p=new Panel(this,null);body.addView(p);
   p.prefs.edit().remove("voiceRoute").apply();
-  p.button(p.row(),"Bubble controls · ببل کی سیٹنگز",false,()->{
-   bubble.requestFocusFromTouch();
-   s.smoothScrollTo(0,p.getTop()+bubbleHeading.getTop());
+  TextView title=p.line("Bolo   ·   بولو",26,0xffeee8ff);
+  title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+  title.setAccessibilityHeading(true);
+  p.removeView(title);p.addView(title,0);
+  bubble=p.button(p.row(),"Enable bubble",true,this::toggle);
+  typingStatus=p.line("",14,0xffcbc7dd);
+  Button voice=section("Voice");
+  Button floating=section("Bubble settings   ·   ببل کی سیٹنگز");
+  p.button(p.row(),"📁   Dictionary   ·   اپنی لغت",false,this::dictionary);
+  Button lab=section("Compare & test   ·   موازنہ");
+  int start=p.getChildCount();
+  p.button(p.row(),"Record once · TinyASR vs Groq",true,()->{
+   if(p.busy){Toast.makeText(this,"Stop recording first",0).show();return;}
+   if(!p.prefs.contains("sealed")){voice.performClick();Toast.makeText(this,"Set your Groq API key first",1).show();return;}
+   new AlertDialog.Builder(this).setTitle("Compare one recording?")
+    .setMessage("After Stop, this recording goes to Groq and runs locally on TinyASR. No AI edits or dictionary. Results stay in memory for 5 minutes. Your usual engine stays selected.\n\nایک ہی آواز دونوں ماڈلز کو ملے گی۔ مثال کے طور پر کہیں\nآج میں نے Carrefour اور Amazon پر Samsung Galaxy A18 کی قیمت 206 یورو دیکھی۔")
+    .setNegativeButton("Cancel",null).setPositiveButton("Record",(d,w)->{
+     if(!p.busy){lab.performClick();s.scrollTo(0,0);p.listen(true);}
+    }).show();
   });
-  p.button(p.row(),"Compare last dictation · 5 min",false,this::compare);
+  p.button(p.row(),"Last result · 5 min",false,this::compare);
   Button trial=p.button(p.row(),"Test Urdu · اب مجھے یاد نہیں رہنے دو",false,()->{});
   trial.setOnClickListener(v->{
    trial.setEnabled(false);trial.setText("Testing…");
@@ -134,24 +146,29 @@ public class Main extends Activity {
     });
    }).start();
   });
+  Button testAI=p.button(p.row(),"Test 16 samples on Groq",false,()->{});
+  testAI.setOnClickListener(v->Examples.run(this,testAI));
+  fold(lab,start);
+  start=p.getChildCount();
+  RadioGroup engines=new RadioGroup(this);
+  for(String name:new String[]{"Phone speech service","Whisper Small · Offline","Groq · Whisper Large V3 · Online","TinyASR · Urdu · Offline"}){
+   RadioButton item=new RadioButton(this);item.setId(101+engines.getChildCount());item.setText(name);item.setMinHeight(p.dp(48));item.setTextColor(0xfff0ecff);engines.addView(item);
+  }
+  p.addView(engines);
+  p.line("Groq کو منتخب کرنے پر Stop دبانے کے بعد آواز آن لائن بھیجی جائے گی۔ ہر ریکارڈنگ کی حد 10 منٹ ہے۔",14,0xffc7dce5);
+  Button key=p.button(p.row(),"Set Groq API key",false,()->keyDialog(engines));
   CheckBox polish=new CheckBox(this);
   polish.setText("AI correction · Groq GPT-OSS 120B");
   polish.setChecked(p.prefs.getBoolean("polish",false));
   polish.setOnCheckedChangeListener((v,on)->p.prefs.edit().putBoolean("polish",on).apply());
   p.addView(polish);
-  p.line("صرف Groq موڈ میں متن بھی تصحیح کے لیے بھیجا جائے گا۔ ٹیسٹ کے بٹن سے صرف 16 نمونے بھیجے جائیں گے۔",14,0xffc7dce5);
-  Button testAI=p.button(p.row(),"Test 16 samples on Groq",false,()->{});
-  testAI.setOnClickListener(v->Examples.run(this,testAI));
-  p.line("Speech engine",18,0xff61e2c7);
-  RadioGroup engines=new RadioGroup(this);
-  for(String name:new String[]{"Phone speech service","Whisper Small · Offline","Groq · Whisper Large V3 · Online"}){
-   RadioButton item=new RadioButton(this);item.setId(101+engines.getChildCount());item.setText(name);engines.addView(item);
-  }
-  p.addView(engines);
-  p.line("Groq کو منتخب کرنے پر Stop دبانے کے بعد آواز آن لائن بھیجی جائے گی۔ ہر ریکارڈنگ کی حد 10 منٹ ہے۔",14,0xffc7dce5);
-  Button key=p.button(p.row(),"Set Groq API key",false,()->keyDialog(engines));
+  p.line("Groq میں AI تصحیح کے لیے متن بھی بھیجا جاتا ہے۔ فون کی اپنی سروس انٹرنیٹ استعمال کر سکتی ہے۔",14,0xffcbc7dd);
+  fold(voice,start);
   Runnable update=()->{
-   engines.check(p.prefs.getBoolean("groq",false)?103:p.prefs.getBoolean("local",false)?102:101);
+   engines.check(p.prefs.getBoolean("groq",false)?103:p.prefs.getBoolean("tiny",false)?104:p.prefs.getBoolean("local",false)?102:101);
+   int selected=engines.getCheckedRadioButtonId();
+   voice.setText("Voice   ·   "+((RadioButton)engines.findViewById(selected)).getText());
+   polish.setEnabled(selected==103);
    key.setText(p.prefs.contains("sealed")?"Manage Groq API key":"Set Groq API key");
   };
   p.prefs.registerOnSharedPreferenceChangeListener(keyListener=(sp,k)->{
@@ -159,20 +176,17 @@ public class Main extends Activity {
   });
   update.run();
   engines.setOnCheckedChangeListener((group,id)->{
-   if(id<101||id>103)return;
+   if(id<101||id>104)return;
    if(id==103&&!p.prefs.contains("sealed")){update.run();keyDialog(group);return;}
-   p.prefs.edit().putBoolean("groq",id==103).putBoolean("local",id==102).apply();
+   p.prefs.edit().putBoolean("groq",id==103).putBoolean("local",id==102).putBoolean("tiny",id==104).apply();
+   update.run();
   });
   if(Intent.ACTION_SEND.equals(getIntent().getAction())){
    String text=getIntent().getStringExtra(Intent.EXTRA_TEXT);if(text!=null)p.show(text);
   }
-  bubbleHeading=p.line("Samsung Keyboard  ·  Bubble",18,0xff61e2c7);
-  bubbleHeading.setAccessibilityHeading(true);
-  p.line("Tap Pulse to speak. Tap again to stop. Drag to move.",15,0xffc7dce5);
-  typingStatus=p.line("",14,0xffc7dce5);
+  start=p.getChildCount();
+  p.line("Tap to record and stop. Drag to move.",15,0xffc7dce5);
   direct=p.button(p.row(),"Direct typing off · Set up",false,this::directSetup);
-  direct.setVisibility(android.os.Build.VERSION.SDK_INT>=33?0:8);
-  bubble=p.button(p.row(),"Enable bubble",true,this::toggle);
   CheckBox large=new CheckBox(this);
   large.setText("Larger bubble · بڑا ببل");
   large.setMinHeight(p.dp(48));
@@ -188,21 +202,58 @@ public class Main extends Activity {
   option("Vibrate when ready · مائیک تیار ہونے پر وائبریشن","readyFeedback");
   p.line("لاک ہونے پر بھی ببل کی جگہ اوپر والے بٹن سے بدل سکتے ہیں۔",15,0xffc7dce5);
   p.button(p.row(),"Reset bubble position",false,()->Bubble.resetPosition(this));
+  EditText test=new EditText(this);test.setHint("Tap to test keyboard");test.setSingleLine(true);p.addView(test,-1,-2);
+  fold(floating,start);
   p.button(p.row(),"Voice and privacy · رازداری",false,()->new AlertDialog.Builder(this)
    .setTitle("Your dictation · آپ کی آواز")
-   .setMessage("Whisper Small processes speech on this phone. Your phone speech provider may use its servers. Groq receives audio after Stop in online mode and text for optional AI correction. Groq tests send sample text. The last Groq comparison is available for up to five minutes.\n\nDirect typing uses field information when allowed. Otherwise the bubble copies your draft. Keyboard history may retain copies. Avoid dictating secrets.\n\nآف لائن ماڈل فون پر چلتا ہے۔ فون کی اپنی سروس آواز آن لائن بھیج سکتی ہے۔ گروق موڈ میں آواز اور اختیاری تصحیح کے لیے متن بھی آن لائن جاتا ہے۔ کلپ بورڈ میں تحریر باقی رہ سکتی ہے۔ پاس ورڈ یا راز نہ بولیں۔")
+   .setMessage("TinyASR or Whisper Small processes speech on this phone. Your phone speech provider may use its servers. Groq receives audio after Stop in online mode and text for optional AI correction. Text tests send samples. Comparing engines sends the recording to Groq after confirmation. The last Groq comparison is available for up to five minutes.\n\nDirect typing uses field information when allowed. Otherwise the bubble copies your draft. Keyboard history may retain copies. Avoid dictating secrets.\n\nآف لائن ماڈل فون پر چلتا ہے۔ فون کی اپنی سروس آواز آن لائن بھیج سکتی ہے۔ گروق موڈ میں آواز اور اختیاری تصحیح کے لیے متن بھی آن لائن جاتا ہے۔ کلپ بورڈ میں تحریر باقی رہ سکتی ہے۔ پاس ورڈ یا راز نہ بولیں۔")
    .setPositiveButton("Close",null).show());
-  EditText test=new EditText(this);test.setHint("Tap to test keyboard");test.setSingleLine(true);p.addView(test,-1,-2);
-
-  p.line("اپنی لغت",19,0xff61e2c7);
-  p.line("ہر سطر میں ایک تبدیلی لکھیں، مثلاً کارفور=Carrefour",15,0xffc7dce5);
-  EditText words=new EditText(this);words.setTextColor(0xfff7fafa);words.setTextSize(16);words.setMinLines(6);
-  words.setText(p.prefs.getString("list",Mix.DEFAULTS));words.setGravity(android.view.Gravity.TOP);
-  p.button(p.row(),"Save dictionary",true,()->{
-   p.prefs.edit().putString("list",words.getText().toString()).apply();
-   Toast.makeText(this,"لغت محفوظ ہو گئی",Toast.LENGTH_SHORT).show();
+ }
+ LinearLayout open;
+ Button section(String name){
+  Button header=p.button(p.row(),name,false,()->{});
+  header.setCompoundDrawablePadding(p.dp(6));
+  header.setPadding(p.dp(14),p.dp(8),p.dp(14),p.dp(8));
+  header.setGravity(android.view.Gravity.CENTER_VERTICAL|android.view.Gravity.START);
+  arrow(header,false);
+  return header;
+ }
+ void arrow(Button header,boolean expanded){
+  header.setCompoundDrawablesRelativeWithIntrinsicBounds(0,0,expanded?android.R.drawable.arrow_up_float:android.R.drawable.arrow_down_float,0);
+  if(android.os.Build.VERSION.SDK_INT>=30)header.setStateDescription(expanded?"Expanded":"Collapsed");
+ }
+ Button current;
+ void fold(Button header,int start){
+  LinearLayout card=new LinearLayout(this);
+  card.setOrientation(LinearLayout.VERTICAL);
+  card.setBackground(Panel.bg(0xff211e31,p.dp(18)));
+  card.setPadding(p.dp(12),p.dp(10),p.dp(12),p.dp(10));
+  while(p.getChildCount()>start){
+   android.view.View item=p.getChildAt(start);
+   p.removeViewAt(start);card.addView(item,-1,-2);
+  }
+  card.setVisibility(8);
+  p.addView(card,p.indexOfChild((android.view.View)header.getParent())+1);
+  header.setOnClickListener(v->{
+   boolean expand=open!=card;
+   if(open!=null){open.setVisibility(8);arrow(current,false);}
+   open=expand?card:null;current=header;
+   if(expand){arrow(header,true);card.setVisibility(0);}
   });
-  p.addView(words,-1,-2);intro.requestFocus();s.post(()->s.scrollTo(0,0));
+ }
+ void dictionary(){
+  EditText words=new EditText(this);
+  words.setText(p.prefs.getString("list",Mix.DEFAULTS));
+  words.setGravity(android.view.Gravity.TOP);
+  words.setMinLines(5);words.setMaxLines(14);
+  words.setTextSize(16);words.setPadding(p.dp(22),p.dp(12),p.dp(22),p.dp(12));
+  new AlertDialog.Builder(this).setTitle("Dictionary · اپنی لغت")
+   .setMessage("ہر سطر میں ایک تبدیلی لکھیں، مثلاً کارفور=Carrefour")
+   .setView(words).setNegativeButton("Cancel",null)
+   .setPositiveButton("Save",(d,w)->{
+    p.prefs.edit().putString("list",words.getText().toString()).apply();
+    Toast.makeText(this,"لغت محفوظ ہو گئی",Toast.LENGTH_SHORT).show();
+   }).show();
  }
  SharedPreferences.OnSharedPreferenceChangeListener keyListener;
  public void onDestroy(){p.prefs.unregisterOnSharedPreferenceChangeListener(keyListener);super.onDestroy();}

@@ -51,7 +51,7 @@ jobs:
             file="Bolo-Urdu-$v.apk"
             package=app.bolo.urdumix
             cert=e604c6421c6add0c2e4de84e4d564c836621daacd3d576458cb883c9eeb9c9a8
-            if [[ "$v" == 1.20 ]]; then
+            if [[ "$v" == 1.20 || "$v" == 1.21 ]]; then
               file="Bolo-Access-$v.apk"
               package=app.bolo.urdumix.access
               cert=66054f6af71f3fbda947649b15d4fb47874732e42f9dce302f6655e05c63ec40

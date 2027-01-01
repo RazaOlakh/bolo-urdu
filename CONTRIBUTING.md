@@ -69,3 +69,7 @@ Only the maintainer with the original keystore and repository write access shoul
 Use PowerShell 7.3+ on Windows and run `./build.ps1 -Access` to create the purple Bolo 1.20 app with the distinct application ID `app.bolo.urdumix.access`. It can coexist with Bolo Urdu. It uses separate preferences, permissions and API keys. This build is for device testing. It does not confer any Android accessibility verification.
 
 On the first build the signer creates a separate PKCS12 keystore in the local Windows profile under `AppData\Local\BoloUrduBuild\Access120`. It stores a randomly generated password encrypted with Windows DPAPI for the current user. Later builds reuse those files and check the signing certificate. Preserve the original Windows profile and keep an independent secure backup before migrating devices. Copying the encrypted password file alone to another computer does not make it usable. Never commit signing files or passwords. The original release workflow remains restricted to the original package and certificate.
+
+### TinyASR and the purple update
+
+Before building 1.21, install Git, Python 3, Rust stable with the aarch64-linux-android target and Android NDK r27d on Windows. Set ANDROID_NDK_HOME to the NDK root. Run ./prepare-tiny.ps1 with PowerShell 7.3+ to verify source and model hashes and build the ARM64 JNI library. Then run ./build.ps1 -Access with the existing BoloKit prerequisites. Never distribute a different signing key as an update. The release workflow checks the purple package and signing certificate for 1.20 and 1.21.
