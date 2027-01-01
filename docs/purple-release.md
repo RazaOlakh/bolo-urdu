@@ -1,0 +1,62 @@
+# Purple Bolo release runbook
+
+Read [project context](handoff.md) and [build prerequisites](../CONTRIBUTING.md). Use PowerShell 7.3+ from this repository. For documentation changes, review, commit, push and verify the remote commit. Only publish a new APK for an installable change.
+
+## Known good release
+
+- [1.21](https://github.com/RazaOlakh/bolo-urdu/releases/tag/v1.21) was published from `a02ee84` by [run 53164129176](https://github.com/RazaOlakh/bolo-urdu/actions/runs/53164129176). Android version code 22, minimum API 29, target 35, ARM64.
+- Package `app.bolo.urdumix.access`, file `Bolo-Access-1.21.apk`, 448,128,772 bytes. SHA-256 `f212e3902155fea9d8bc862fe271749fb1a5c5623d3071a708b841c1f7957d58` matched the uploaded asset.
+- Purple certificate SHA-256 `66054f6af71f3fbda947649b15d4fb47874732e42f9dce302f6655e05c63ec40`. This public fingerprint identifies the signing certificate. The private key and DPAPI-protected password stay outside the repository. Use the existing maintainer Windows profile. Stop if the signing material is missing or the certificate changes. A new key would break in-place updates.
+- The green app uses `app.bolo.urdumix`. The current [release.ps1](../release.ps1) targets that original package. Purple releases use the steps below.
+
+## Prepare and test
+
+1. Check `git status -sb`, `git remote -v`, `gh auth status` and the latest published tag. Confirm the intended repo and branch. Keep unrelated work untouched. Avoid staging the parent workspace.
+2. Increment versionName and versionCode in [AndroidManifest.xml](../AndroidManifest.xml). Update both hard-coded purple labels in [build.ps1](../build.ps1) and the purple version condition in [release.yml](../.github/workflows/release.yml). At 1.21 only 1.20 and 1.21 select the purple certificate. A future version will take the green branch unless updated. Refresh both guides and the handoff.
+3. Stage BoloKit as described in CONTRIBUTING. [prepare-tiny.ps1](../prepare-tiny.ps1) verifies pinned sources and compressed models, builds a Rust static library for aarch64-linux-android and links the JNI bridge with NDK clang. On the original machine Rust was installed under BoloKit/tiny with separate cargo and rustup homes. If needed, use these session-local settings.
+
+```powershell
+$kit = Join-Path $HOME 'AppData/Local/Temp/BoloKit'
+if (Test-Path "$kit/tiny/cargo/bin/cargo.exe") {
+    $env:CARGO_HOME = "$kit/tiny/cargo"
+    $env:RUSTUP_HOME = "$kit/tiny/rustup"
+    $env:Path = "$env:CARGO_HOME/bin;$env:Path"
+}
+./prepare-tiny.ps1
+./build.ps1 -Access
+```
+
+4. Review the build tests and signing output. Check version, application ID, ARM64 library, models and licenses. Follow [device checks](dictation-tests.md) and document untested cases. Do not silently disable phone security. Keep development builds and test signers off production installations.
+5. Review the diff, stage intended paths explicitly and run `git diff --cached --check`. The ignore file uses an allowlist. Check that new required files are tracked. Keep APKs, keys and local fixtures out of Git. Commit on main.
+
+## Publish from a clean tree
+
+Use a fresh tag for the new version. Check existing drafts first. Resume a failed draft after inspecting its assets and workflow logs. Never overwrite an already published version.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+$repo = 'RazaOlakh/bolo-urdu'
+if ((git branch --show-current) -ne 'main' -or (git status --porcelain)) { throw 'Check branch and working tree' }
+$v = ([xml](Get-Content AndroidManifest.xml -Raw)).manifest.versionName
+$apk = "Bolo-Access-$v.apk"
+$sha = git rev-parse HEAD
+$hash = (Get-FileHash $apk -Algorithm SHA256).Hash.ToLowerInvariant()
+git push origin main
+if ((gh api "repos/$repo/commits/main" --jq .sha) -ne $sha) { throw 'Remote mismatch' }
+$notes = Read-Host 'Release notes including device test status'
+gh release create "v$v" $apk --repo $repo --draft --target $sha --title "Bolo $v" --notes $notes
+gh workflow run release.yml --repo $repo --ref main -f "tag=v$v"
+```
+
+Watch the reported run with `gh run watch RUN_ID --exit-status`. The workflow tests Java logic, downloads the draft APK, checks the package, version and signer, adds SHA256SUMS.txt and publishes. It does not build the APK or test the phone. Keep main on the same commit while it runs.
+
+```powershell
+$r = gh release view "v$v" --repo $repo --json isDraft,assets,url | ConvertFrom-Json
+$a = $r.assets | Where-Object name -eq $apk
+if ($r.isDraft -or $a.state -ne 'uploaded' -or $a.size -ne (Get-Item $apk).Length -or
+    $a.digest -ne "sha256:$hash" -or 'SHA256SUMS.txt' -notin $r.assets.name) { throw 'Verify published assets' }
+$r.url
+```
+
+Share the verified release and download links. State whether installation and phone tests actually ran.

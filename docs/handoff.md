@@ -1,0 +1,45 @@
+# Bolo Urdu project handoff
+
+Start with the [English](../README.md) or [Urdu](../README.ur.md) user guide. For a change, read the [test plan](dictation-tests.md) and [release guide](purple-release.md). These notes preserve decisions from development through [purple 1.21](https://github.com/RazaOlakh/bolo-urdu/releases/tag/v1.21), source commit `a02ee84`. Check Git history for later changes.
+
+## What the user wants
+
+A small draggable voice bubble for everyday dictation in Pakistani Urdu across messaging and other apps. Keep Samsung Keyboard as the default. Keep Google Voice Typing available. Wispr Flow is the usability reference. The maintainer liked its mixed writing and wanted an alternative when the weekly allowance ran out. Other tools tested sometimes translated whole sentences, wrote brands phonetically or required permissions blocked by the phone. The priority is accurate mixed speech, even when internet is available. An offline choice still matters.
+
+- Tap once to start and again to stop. Allow natural pauses. Preserve the opening and trailing words, negation, prices, names and intent. Transcribe questions without answering them. Keep Urdu in Urdu script, English names in Latin script and digits in 0–9 form. Use natural punctuation and avoid aggressive rewriting.
+- Show the bubble with the keyboard and hide it when the keyboard closes. Keep the compact waveform, free dragging including near the keyboard, and optional larger size, position presets, lock, accidental tap filter and ready vibration. No enforced left or right side. Test alongside Wispr Flow. The user reported both bubbles eventually appeared together after earlier disappearing or flickering.
+- Keep routine controls visible. In 1.21 the dark purple home groups Voice, Bubble settings and Compare & test into collapsible sections. Dictionary is a separate editor behind a folder button. It still uses the original preferences entry, with one replacement per line. Save commits changes, Cancel discards them. Avoid exposing the whole list on the home screen.
+- Keep beginner instructions short and bilingual. Show the real UI. The README images predate 1.21. Replace them when clean, non-personal device captures are available.
+
+## Decisions and limits
+
+| Question | Decision and evidence |
+| --- | --- |
+| Can the bubble write at the cursor? | Desired when permitted. On the tested Samsung phone, Advanced Protection blocked both Bolo accessibility entries, including 1.20. The successful user test involved tapping the clipboard suggestion. Direct insertion remains unverified there. |
+| Should we replace the keyboard? | No. The user rejected a Bolo Voice input method after concerns about Google Voice Typing. Keep the standard keyboard. The selection-based Append action requires extra steps. The user prefers Paste when direct typing is blocked. |
+| Does overlay permission grant insertion? | It only enables displaying the bubble. Keep the explicit consent flow. The Android System overlay notice and Bolo’s foreground service notification are separate. Avoid promising either will disappear. |
+| Is the app an approved accessibility tool? | The audience is general Urdu and English dictation. No approval or confirmed exemption is recorded. A support inquiry was requested. Check for an actual response before relying on one. See the [accessibility review](accessibility-review.md). |
+| Why two installs? | The original green signer was unavailable for this update path. Purple 1.20 started a separate package and signer so the older app and its data could remain. Purple 1.21 updates purple 1.20. Preferences and credentials are separate across packages. Use one Bolo bubble at a time. |
+| Why is the download large? | Both offline engines are packaged for immediate use. The 1.21 APK is 448,128,772 bytes. The user reported slow downloading. Consider optional verified model downloads with progress, retry and offline availability clearly explained. This idea has not been implemented. |
+
+## Code map
+
+All Java links refer to the shared source package. The purple build rewrites the manifest application ID.
+
+| Entry point | Responsibility |
+| --- | --- |
+| [Main](../src/Main.java) | Programmatic settings, consent, engine selection, temporary comparisons and dictionary. Shared preferences file `words` stores `list`, `local`, `groq`, `tiny`, `polish` and bubble choices. Preserve existing installs. |
+| [Panel](../src/Panel.java) and [Dictation](../src/Dictation.java) | Shared recording lifecycle, draft merging, manual Stop, stale callback checks, recognition routing and output. |
+| [Bubble](../src/Bubble.java) and [TouchGuide](../src/TouchGuide.java) | Foreground overlay, keyboard visibility, gestures, target editor capture and sensitive clipboard fallback. Keyboard history may retain text. |
+| [CursorService](../src/CursorService.java), [service XML](../res/xml/cursor.xml) and [Append](../src/Append.java) | Service requires Android 13+, active connection and consent. It checks the original editor and skips recognised password fields. Window content retrieval is off. Append uses Android selected-text processing separately. |
+| [LocalSpeech](../src/LocalSpeech.java) | Captures mono 16 kHz PCM for the bundled and Groq paths. Offline Whisper Small uses sherpa-onnx. Groq and TinyASR use buffered audio with a 10-minute cap. The phone provider is a separate path and may use a network. |
+| [Tiny](../src/Tiny.java) and [native bridge](../native/tiny.c) | Rust TinyASR via JNI, Urdu language code, hi-mr-ur model and Silero VAD. The native decoder drains UTF-8 word arrays while feeding chunks and after finish. |
+| [Groq](../src/Groq.java) and [Vault](../src/Vault.java) | Online Whisper Large V3 with an Urdu prompt. Audio goes to Groq after Stop. The user enters their own key in the app. Android Keystore protects the encrypted preference. |
+| [Polish](../src/Polish.java), [Review](../src/Review.java), [Mix](../src/Mix.java) and [Examples](../src/Examples.java) | Optional Groq GPT-OSS 120B text correction, preservation checks, local replacements and sample tests. The AI checkbox saves immediately. |
+
+## Next session
+
+1. Confirm which purple build is installed. Physical phone testing of 1.21 remains pending. Keep Advanced Protection and Auto Blocker enabled. A release upload does not install an app.
+2. Check dictionary persistence, bubble behaviour and offline output, then run [the same-recording comparison](dictation-tests.md). Check English names outside the prompt before recommending a default.
+3. Investigate remaining word losses at the stage where they occur. Keep the fallback until a supported insertion path is demonstrated on a protected device. No silent send or secret collection.
+4. Record the device result, version and remaining questions here. Keep personal samples local. Follow [delivery instructions](../AGENTS.md).

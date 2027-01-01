@@ -1,5 +1,7 @@
 # Contributing to Bolo Urdu
 
+Start with the [project handoff](docs/handoff.md), [test plan](docs/dictation-tests.md) and [purple release guide](docs/purple-release.md). The current build packages both offline engines. Prepare TinyASR before running any build variant.
+
 For installation on a phone, use the [beginner guide](README.md). These instructions are for people modifying the source.
 
 ## Report a dictation problem
@@ -46,6 +48,7 @@ e3905b1258b577d8d374db798618602ceaaff5805cbf9b356ab25267cd98144d  runtime.aar
 From the repository root run
 
 ```powershell
+./prepare-tiny.ps1
 ./build.ps1 -Development
 ```
 
@@ -55,7 +58,9 @@ This compiles the app, runs `test/Check.java`, bundles ARM64 libraries and the m
 
 Fork the repository, create a branch, and keep each pull request focused. Add a regression case for text changes. Check Urdu script, English names, numbers, negation, pauses and trailing words. For UI changes include manual test steps. Check `git status` and `git diff --cached` before committing. The ignore list is intentionally restrictive. Add explicit exceptions for any new source files. Keep keys, device logs, recordings, local preferences and APKs out of commits.
 
-## Official releases
+## Original green releases
+
+These are historical instructions for the original app. For the current purple app follow the [purple release guide](docs/purple-release.md).
 
 Only the maintainer with the original keystore and repository write access should run `release.ps1`. Fork maintainers must first change the repository name in that script and the signing fingerprint in the workflow.
 
@@ -68,7 +73,7 @@ Only the maintainer with the original keystore and repository write access shoul
 
 Use PowerShell 7.3+ on Windows and run `./build.ps1 -Access` to create the purple Bolo 1.20 app with the distinct application ID `app.bolo.urdumix.access`. It can coexist with Bolo Urdu. It uses separate preferences, permissions and API keys. This build is for device testing. It does not confer any Android accessibility verification.
 
-On the first build the signer creates a separate PKCS12 keystore in the local Windows profile under `AppData\Local\BoloUrduBuild\Access120`. It stores a randomly generated password encrypted with Windows DPAPI for the current user. Later builds reuse those files and check the signing certificate. Preserve the original Windows profile and keep an independent secure backup before migrating devices. Copying the encrypted password file alone to another computer does not make it usable. Never commit signing files or passwords. The original release workflow remains restricted to the original package and certificate.
+On the first build the signer creates a separate PKCS12 keystore in the local Windows profile under `AppData\Local\BoloUrduBuild\Access120`. It stores a randomly generated password encrypted with Windows DPAPI for the current user. Later builds reuse those files and check the signing certificate. Preserve the original Windows profile and keep an independent secure backup before migrating devices. Copying the encrypted password file alone to another computer does not make it usable. Never commit signing files or passwords. The release workflow checks a separate package and certificate for each supported release family.
 
 ### TinyASR and the purple update
 

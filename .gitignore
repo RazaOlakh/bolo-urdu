@@ -34,3 +34,6 @@
 !/prepare-tiny.ps1
 !/native/
 !/native/tiny.c
+!/docs/handoff.md
+!/docs/dictation-tests.md
+!/docs/purple-release.md
