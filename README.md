@@ -2,6 +2,8 @@
 
 # Bolo Urdu
 
+> **Purple Bolo 1.20** installs alongside [green Bolo 1.19](https://github.com/RazaOlakh/bolo-urdu/releases/tag/v1.19). Your settings, dictionary and API key stay in the original app. Enable only one bubble at a time. If Advanced Protection blocks direct typing, keep it on and tap Paste on your keyboard.
+
 **Speak in Urdu, keep English names in English, and use the keyboard you already know.** Bolo turns speech into text you can paste into messages, notes and other apps. You can start offline without signing in.
 
 **[Download the Android app](https://github.com/RazaOlakh/bolo-urdu/releases/latest)** · **[اردو میں مکمل رہنمائی](README.ur.md)** · [Report a problem](https://github.com/RazaOlakh/bolo-urdu/issues) · [Build from source](CONTRIBUTING.md)
@@ -27,7 +29,7 @@ Tap any image to enlarge it. The outer screenshots show Bolo’s controls and a 
 ## Install on your phone
 
 1. Open the **[latest release](https://github.com/RazaOlakh/bolo-urdu/releases/latest)** on your Android phone. Scroll down to **Assets** and expand it if needed.
-2. Tap the file ending in **.apk**. For version 1.19, choose **Bolo-Urdu-1.19.apk**. The ZIP and TAR files contain code for developers.
+2. Tap the file ending in **.apk**. For version 1.20, choose **Bolo-Access-1.20.apk**. The ZIP and TAR files contain code for developers.
 3. Wait for the download to finish. Open **My Files → Downloads** or your browser’s downloads and tap the APK. [Optional file check](#verify-a-download).
 4. If Android asks whether this browser or file manager may install apps, review the source first. If you allow it, turn that permission back off after installation. Keep your phone’s security protections enabled. If installation is blocked by policy, stop there.
 5. Tap **Install**, then **Open**. For an update, install the new APK over the existing app to preserve settings.
@@ -97,10 +99,10 @@ Tap **Save dictionary** and try the phrase again. Use specific phrases to avoid 
 
 ## Verify a download
 
-Each [release](https://github.com/RazaOlakh/bolo-urdu/releases) includes **SHA256SUMS.txt**. It lists a fingerprint for each APK. On Windows, open PowerShell in the download folder and run this command for version 1.19.
+Each [release](https://github.com/RazaOlakh/bolo-urdu/releases) includes **SHA256SUMS.txt**. It lists a fingerprint for each APK. On Windows, open PowerShell in the download folder and run this command for version 1.20.
 
 ```powershell
-Get-FileHash .\Bolo-Urdu-1.19.apk -Algorithm SHA256
+Get-FileHash .\Bolo-Access-1.20.apk -Algorithm SHA256
 ```
 
 Compare every character of the hash with the line for that file. Uppercase and lowercase are equivalent. If they differ, discard the download.

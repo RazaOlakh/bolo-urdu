@@ -49,11 +49,18 @@ jobs:
           jq -e --argjson count "${#versions[@]}" '(.assets | length) == $count and all(.assets[]; .state == "uploaded")' assets.json
           for v in "${versions[@]}"; do
             file="Bolo-Urdu-$v.apk"
+            package=app.bolo.urdumix
+            cert=e604c6421c6add0c2e4de84e4d564c836621daacd3d576458cb883c9eeb9c9a8
+            if [[ "$v" == 1.20 ]]; then
+              file="Bolo-Access-$v.apk"
+              package=app.bolo.urdumix.access
+              cert=66054f6af71f3fbda947649b15d4fb47874732e42f9dce302f6655e05c63ec40
+            fi
             gh release download "$TAG" -p "$file"
             "$tools/apksigner" verify --print-certs "$file" > cert.txt
-            grep -Fx 'Signer #1 certificate SHA-256 digest: e604c6421c6add0c2e4de84e4d564c836621daacd3d576458cb883c9eeb9c9a8' cert.txt
+            grep -Fx "Signer #1 certificate SHA-256 digest: $cert" cert.txt
             "$tools/aapt2" dump badging "$file" > info.txt
-            grep -F "package: name='app.bolo.urdumix'" info.txt | grep -F "versionName='$v'"
+            grep -F "package: name='$package'" info.txt | grep -F "versionName='$v'"
             sha256sum "$file" >> SHA256SUMS.txt
             rm "$file"
           done
