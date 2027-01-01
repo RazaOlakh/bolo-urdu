@@ -55,7 +55,7 @@ All Java links refer to the shared source package. The purple build rewrites the
 
 ## Next session
 
-1. Purple 1.23 was installed and the bubble tested. Keep Advanced Protection and Auto Blocker enabled. If diagnosing further, check the service state with protection on. Do not repeat the permission setup by default.
+1. Purple 1.23 was installed and the bubble tested. Keep Advanced Protection and Auto Blocker enabled. With protection restored, the Direct typing entry was greyed out in Android settings. Do not repeat the permission setup by default.
 2. Check dictionary persistence, bubble behaviour and offline output, then run [the same-recording comparison](dictation-tests.md). Check English names outside the prompt before recommending a default.
 3. Investigate remaining word losses at the stage where they occur. Keep the fallback until a supported insertion path is demonstrated on a protected device. No silent send or secret collection.
 4. Record the device result, version and remaining questions here. Keep personal samples local. Follow [delivery instructions](../AGENTS.md).

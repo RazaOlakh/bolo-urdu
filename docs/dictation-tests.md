@@ -4,7 +4,7 @@ Return to the [project handoff](handoff.md). Use invented test sentences. Never 
 
 ## Samsung phone report for 1.23
 
-The user reported that direct insertion worked while Advanced Protection was temporarily paused, after Android allowed restricted settings for Bolo and the Direct typing service was enabled. With protection back on, the next dictation required a manual paste. This is a functional result on one phone. The service switch and editor connection were not inspected after protection resumed. Do not assume the permission was permanently revoked. The model download and airplane-mode tests remain separate.
+The user reported that direct insertion worked while Advanced Protection was temporarily paused, after Android allowed restricted settings for Bolo and the Direct typing service was enabled. With protection back on, the next dictation required a manual paste. This is a functional result on one phone. The follow-up screenshot showed the Bolo 1.23 Direct typing row greyed out under Accessibility → Installed apps. This shows the control was unavailable. The underlying switch state and editor connection were not visible. Do not assume the permission was permanently revoked. The model download and airplane-mode tests remain separate.
 
 ## Download checks for 1.23
 
