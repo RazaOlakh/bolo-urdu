@@ -21,6 +21,9 @@ public class Main extends Activity {
   d.show();
  }
  Panel p;
+ RadioGroup engines;
+ RadioGroup.OnCheckedChangeListener engineChoice;
+ void models(ModelPack first){new ModelDialog(this,engines,first);}
  Button bubble,direct;
  boolean setup;
  TextView typingStatus;
@@ -120,12 +123,14 @@ public class Main extends Activity {
   bubble=p.button(p.row(),"Enable bubble",true,this::toggle);
   typingStatus=p.line("",14,0xffcbc7dd);
   Button voice=section("Voice");
+  p.button(p.row(),"Offline models   ·   ماڈل ڈاؤن لوڈ کریں",false,()->models(ModelPack.TINY));
   Button floating=section("Bubble settings   ·   ببل کی سیٹنگز");
   p.button(p.row(),"📁   Dictionary   ·   اپنی لغت",false,this::dictionary);
   Button lab=section("Compare & test   ·   موازنہ");
   int start=p.getChildCount();
   p.button(p.row(),"Record once · TinyASR vs Groq",true,()->{
    if(p.busy){Toast.makeText(this,"Stop recording first",0).show();return;}
+   if(!ModelPack.TINY.ready(ModelDialog.folder(this))){models(ModelPack.TINY);return;}
    if(!p.prefs.contains("sealed")){voice.performClick();Toast.makeText(this,"Set your Groq API key first",1).show();return;}
    new AlertDialog.Builder(this).setTitle("Compare one recording?")
     .setMessage("After Stop, this recording goes to Groq and runs locally on TinyASR. No AI edits or dictionary. Results stay in memory for 5 minutes. Your usual engine stays selected.\n\nایک ہی آواز دونوں ماڈلز کو ملے گی۔ مثال کے طور پر کہیں\nآج میں نے Carrefour اور Amazon پر Samsung Galaxy A18 کی قیمت 206 یورو دیکھی۔")
@@ -150,7 +155,7 @@ public class Main extends Activity {
   testAI.setOnClickListener(v->Examples.run(this,testAI));
   fold(lab,start);
   start=p.getChildCount();
-  RadioGroup engines=new RadioGroup(this);
+  engines=new RadioGroup(this);
   for(String name:new String[]{"Phone speech service","Whisper Small · Offline","Groq · Whisper Large V3 · Online","TinyASR · Urdu · Offline"}){
    RadioButton item=new RadioButton(this);item.setId(101+engines.getChildCount());item.setText(name);item.setMinHeight(p.dp(48));item.setTextColor(0xfff0ecff);engines.addView(item);
   }
@@ -165,7 +170,9 @@ public class Main extends Activity {
   p.line("Groq میں AI تصحیح کے لیے متن بھی بھیجا جاتا ہے۔ فون کی اپنی سروس انٹرنیٹ استعمال کر سکتی ہے۔",14,0xffcbc7dd);
   fold(voice,start);
   Runnable update=()->{
+   engines.setOnCheckedChangeListener(null);
    engines.check(p.prefs.getBoolean("groq",false)?103:p.prefs.getBoolean("tiny",false)?104:p.prefs.getBoolean("local",false)?102:101);
+   engines.setOnCheckedChangeListener(engineChoice);
    int selected=engines.getCheckedRadioButtonId();
    voice.setText("Voice   ·   "+((RadioButton)engines.findViewById(selected)).getText());
    polish.setEnabled(selected==103);
@@ -175,8 +182,13 @@ public class Main extends Activity {
    if("sealed".equals(k))update.run();
   });
   update.run();
-  engines.setOnCheckedChangeListener((group,id)->{
+  engines.setOnCheckedChangeListener(engineChoice=(group,id)->{
    if(id<101||id>104)return;
+   ModelPack selected=id==102?ModelPack.SMALL:id==104?ModelPack.TINY:null;
+   if(selected!=null&&!selected.ready(ModelDialog.folder(this))){
+    update.run();
+    models(selected);return;
+   }
    if(id==103&&!p.prefs.contains("sealed")){update.run();keyDialog(group);return;}
    p.prefs.edit().putBoolean("groq",id==103).putBoolean("local",id==102).putBoolean("tiny",id==104).apply();
    update.run();
@@ -206,7 +218,7 @@ public class Main extends Activity {
   fold(floating,start);
   p.button(p.row(),"Voice and privacy · رازداری",false,()->new AlertDialog.Builder(this)
    .setTitle("Your dictation · آپ کی آواز")
-   .setMessage("TinyASR or Whisper Small processes speech on this phone. Your phone speech provider may use its servers. Groq receives audio after Stop in online mode and text for optional AI correction. Text tests send samples. Comparing engines sends the recording to Groq after confirmation. The last Groq comparison is available for up to five minutes.\n\nDirect typing uses field information when allowed. Otherwise the bubble copies your draft. Keyboard history may retain copies. Avoid dictating secrets.\n\nآف لائن ماڈل فون پر چلتا ہے۔ فون کی اپنی سروس آواز آن لائن بھیج سکتی ہے۔ گروق موڈ میں آواز اور اختیاری تصحیح کے لیے متن بھی آن لائن جاتا ہے۔ کلپ بورڈ میں تحریر باقی رہ سکتی ہے۔ پاس ورڈ یا راز نہ بولیں۔")
+   .setMessage("Optional models download from GitHub. TinyASR or Whisper Small processes speech on this phone. Your phone speech provider may use its servers. Groq receives audio after Stop in online mode and text for optional AI correction. Text tests send samples. Comparing engines sends the recording to Groq after confirmation. The last Groq comparison is available for up to five minutes.\n\nDirect typing uses field information when allowed. Otherwise the bubble copies your draft. Keyboard history may retain copies. Avoid dictating secrets.\n\nآف لائن ماڈل فون پر چلتا ہے۔ فون کی اپنی سروس آواز آن لائن بھیج سکتی ہے۔ گروق موڈ میں آواز اور اختیاری تصحیح کے لیے متن بھی آن لائن جاتا ہے۔ کلپ بورڈ میں تحریر باقی رہ سکتی ہے۔ پاس ورڈ یا راز نہ بولیں۔")
    .setPositiveButton("Close",null).show());
  }
  LinearLayout open;

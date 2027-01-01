@@ -2,6 +2,12 @@
 
 Return to the [project handoff](handoff.md). Use invented test sentences. Never ask for an API key in chat or upload personal audio to Git.
 
+## Download checks for 1.23
+
+Compile src/ModelPack.java and test/PackCheck.java with Java 17 and run app.bolo.urdumix.PackCheck. The deterministic checks cover truncated, oversized and incorrect content, resume, ignored ranges, pause and removal. Passing the optional argument live downloads all five assets (about 421 MB) to a temporary directory, verifies each against the pinned digest and clears them. Both desktop runs passed. An incomplete local JDK lacked extnet, so the live test used the complete JDK.
+
+On ARM64 Android, test clean install and updating a purple installation with a selected offline engine. Verify no automatic download, no unexpected online fallback, missing-model prompts, pause, restart, low storage, removal and redownload. Confirm TinyASR and Whisper Small produce text in airplane mode after download. Test the bubble and comparison separately. Desktop downloads do not prove Android inference.
+
 ## Dictionary checks for 1.22
 
 The Java checks cover trimmed keys, duplicate precedence, empty values, embedded equals signs, malformed lines, blank dictionaries and round trips. Run `python test/dictionary.py` for desktop SQLite rollback, uniqueness, update, delete and reopen checks using the app schema. Both passed locally. These do not exercise Android lifecycle or UI.

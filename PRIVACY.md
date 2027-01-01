@@ -1,4 +1,6 @@
-# Bolo 1.22 data guide
+# Bolo 1.23 data guide
+
+Optional model downloads contact GitHub and its file hosting service. The request identifies the model and exposes normal network information such as the IP address. No speech or Groq key is needed for this download. Model files stay in private app storage. Use **Offline models → Remove** to delete downloaded or partial files.
 
 Choose **Voice** before recording. Use **TinyASR** or **Whisper Small** for on-device speech recognition. You can use either without a Groq account. The phone’s own speech provider may use a network.
 
@@ -18,6 +20,6 @@ Choose **Voice** before recording. Use **TinyASR** or **Whisper Small** for on-d
 
 ## اردو میں مختصر رہنمائی
 
-آواز فون پر رکھنے کے لیے **Voice** میں **TinyASR** یا **Whisper Small** منتخب کریں۔ آن لائن موڈ اور دونوں ماڈلز کے موازنے میں آواز Groq کو جاتی ہے۔ خودکار تصحیح کے لیے تحریر بھی بھیجی جاتی ہے۔ لغت میں صرف الفاظ اور ان کی درست شکل محفوظ ہوتی ہے۔ پرانی لغت کی نقل فون پر باقی رہ سکتی ہے۔ کلپ بورڈ الگ سے صاف کریں۔
+آف لائن ماڈل پہلے **Offline models** سے ڈاؤن لوڈ کریں۔ یہ فائلیں GitHub سے آتی ہیں۔ آواز فون پر رکھنے کے لیے **Voice** میں **TinyASR** یا **Whisper Small** منتخب کریں۔ آن لائن موڈ اور دونوں ماڈلز کے موازنے میں آواز Groq کو جاتی ہے۔ خودکار تصحیح کے لیے تحریر بھی بھیجی جاتی ہے۔ لغت میں صرف الفاظ اور ان کی درست شکل محفوظ ہوتی ہے۔ پرانی لغت کی نقل فون پر باقی رہ سکتی ہے۔ کلپ بورڈ الگ سے صاف کریں۔
 
 For sensitive reports use the [security guide](SECURITY.md).

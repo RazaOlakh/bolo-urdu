@@ -6,6 +6,12 @@ Start with the [English](../README.md) or [Urdu](../README.ur.md) user guide. Fo
 
 The maintainer explicitly wants Bolo public. Keep the existing MIT license for original work, bundle attribution with APKs, and review each new dependency separately. Maintain [privacy information](../PRIVACY.md), [both signing fingerprints](../SECURITY.md) and build instructions. Keep user credentials and fixtures outside the public tree. Never upload the parent workspace.
 
+## 1.23 optional models
+
+The maintainer requested smaller app downloads. [ModelDialog](../src/ModelDialog.java) manages two optional packs via [ModelPack](../src/ModelPack.java). The signed APK contains the runtimes and notices. Only data files are downloaded, each into private no-backup storage under speech-v1. Completed files are promoted from partial files after length and SHA-256 checks. A user must resume interrupted work after process death. The app preserves offline selections on upgrades and checks availability before capture. Never silently route offline audio to the cloud.
+
+The comparison requires TinyASR and a Groq key. The 1.22 SQLite dictionary, bubble and online route are retained. The model assets are pinned to [models-v1](https://github.com/RazaOlakh/bolo-urdu/releases/tag/models-v1). Keep that release accessible for installed clients.
+
 ## 1.22 update
 
 The maintainer requested a friendlier UI and SQLite. [DictionaryView](../src/DictionaryView.java) supports bilingual substring search, separate input fields, duplicate warnings and confirmed deletion. [Lexicon](../src/Lexicon.java) imports the effective 1.21 rules into dictionary.db on first creation, using the last value for duplicate spellings. An empty old dictionary stays empty. Original legacy text remains as a local fallback. Edits go to SQLite only. The bubble and the app share a cached rule snapshot. Audio, transcripts and API keys stay out of this database. An older build cannot see subsequent SQLite edits.
@@ -30,7 +36,7 @@ A small draggable voice bubble for everyday dictation in Pakistani Urdu across m
 | Does overlay permission grant insertion? | It only enables displaying the bubble. Keep the explicit consent flow. The Android System overlay notice and Bolo’s foreground service notification are separate. Avoid promising either will disappear. |
 | Is the app an approved accessibility tool? | The audience is general Urdu and English dictation. No approval or confirmed exemption is recorded. A support inquiry was requested. Check for an actual response before relying on one. See the [accessibility review](accessibility-review.md). |
 | Why two installs? | The original green signer was unavailable for this update path. Purple 1.20 started a separate package and signer so the older app and its data could remain. Purple 1.21 updates purple 1.20. Preferences and credentials are separate across packages. Use one Bolo bubble at a time. |
-| Why is the download large? | Both offline engines are packaged for immediate use. The 1.21 APK is 448,128,772 bytes. The user reported slow downloading. Consider optional verified model downloads with progress, retry and offline availability clearly explained. This idea has not been implemented. |
+| Why split downloads? | The user reported slow downloads. From 1.23 model weights are optional. The installed native libraries remain inside the signed app. |
 
 ## Code map
 
@@ -42,14 +48,14 @@ All Java links refer to the shared source package. The purple build rewrites the
 | [Panel](../src/Panel.java) and [Dictation](../src/Dictation.java) | Shared recording lifecycle, draft merging, manual Stop, stale callback checks, recognition routing and output. |
 | [Bubble](../src/Bubble.java) and [TouchGuide](../src/TouchGuide.java) | Foreground overlay, keyboard visibility, gestures, target editor capture and sensitive clipboard fallback. Keyboard history may retain text. |
 | [CursorService](../src/CursorService.java), [service XML](../res/xml/cursor.xml) and [Append](../src/Append.java) | Service requires Android 13+, active connection and consent. It checks the original editor and skips recognised password fields. Window content retrieval is off. Append uses Android selected-text processing separately. |
-| [LocalSpeech](../src/LocalSpeech.java) | Captures mono 16 kHz PCM for the bundled and Groq paths. Offline Whisper Small uses sherpa-onnx. Groq and TinyASR use buffered audio with a 10-minute cap. The phone provider is a separate path and may use a network. |
+| [LocalSpeech](../src/LocalSpeech.java) | Captures mono 16 kHz PCM for the offline and Groq paths. Offline Whisper Small uses sherpa-onnx. Groq and TinyASR use buffered audio with a 10-minute cap. The phone provider is a separate path and may use a network. |
 | [Tiny](../src/Tiny.java) and [native bridge](../native/tiny.c) | Rust TinyASR via JNI, Urdu language code, hi-mr-ur model and Silero VAD. The native decoder drains UTF-8 word arrays while feeding chunks and after finish. |
 | [Groq](../src/Groq.java) and [Vault](../src/Vault.java) | Online Whisper Large V3 with an Urdu prompt. Audio goes to Groq after Stop. The user enters their own key in the app. Android Keystore protects the encrypted preference. |
 | [Polish](../src/Polish.java), [Review](../src/Review.java), [Mix](../src/Mix.java) and [Examples](../src/Examples.java) | Optional Groq GPT-OSS 120B text correction, preservation checks, local replacements and sample tests. The AI checkbox saves immediately. |
 
 ## Next session
 
-1. Confirm which purple build is installed. Physical phone testing of 1.22 remains pending. Keep Advanced Protection and Auto Blocker enabled. A release upload does not install an app.
+1. Confirm which purple build is installed. Physical phone testing of 1.23 remains pending. Keep Advanced Protection and Auto Blocker enabled. A release upload does not install an app.
 2. Check dictionary persistence, bubble behaviour and offline output, then run [the same-recording comparison](dictation-tests.md). Check English names outside the prompt before recommending a default.
 3. Investigate remaining word losses at the stage where they occur. Keep the fallback until a supported insertion path is demonstrated on a protected device. No silent send or secret collection.
 4. Record the device result, version and remaining questions here. Keep personal samples local. Follow [delivery instructions](../AGENTS.md).

@@ -1,6 +1,6 @@
 package app.bolo.urdumix;
 import android.media.*;
-import android.content.res.AssetManager;
+import java.io.File;
 import com.k2fsa.sherpa.onnx.*;
 import java.util.Arrays;
 import java.util.concurrent.*;
@@ -12,13 +12,13 @@ final class LocalSpeech {
  volatile boolean stop,cancel;
  final Panel panel;
  final int id;
- final AssetManager assets;
+ final File dir;
  final Groq cloud;
  final boolean correct,tiny,compare;
  final long tap=Panel.now();
  volatile boolean ready;
  long latency;
- LocalSpeech(Panel p,int token,boolean online,boolean tiny,boolean compare){this.tiny=tiny;this.compare=compare;panel=p;id=token;assets=p.c.getAssets();correct=online&&p.prefs.getBoolean("polish",false);cloud=online?new Groq():null;}
+ LocalSpeech(Panel p,int token,boolean online,boolean tiny,boolean compare){this.tiny=tiny;this.compare=compare;panel=p;id=token;dir=ModelDialog.folder(p.c);correct=online&&p.prefs.getBoolean("polish",false);cloud=online?new Groq():null;}
  void cancel(){cancel=true;if(cloud!=null)cloud.cancel();}
  void start(){new Thread(this::capture,"BoloAudio").start();}
  void fail(){
@@ -52,7 +52,7 @@ final class LocalSpeech {
  void tinyDecode(short[] audio,int size){
   if(cancel)return;
   String result;
-  try{result=new Tiny().decode(assets,audio,size,this);}
+  try{result=new Tiny().decode(dir,audio,size,this);}
   catch(Exception|LinkageError e){fail(100);return;}
   if(cancel)return;
   if(!compare){
@@ -137,14 +137,14 @@ final class LocalSpeech {
   }
   return cut;
  }
- static OfflineRecognizer load(AssetManager assets){
+ static OfflineRecognizer load(File dir){
   OfflineWhisperModelConfig w=new OfflineWhisperModelConfig();
-  w.setEncoder("small-encoder.int8.onnx");w.setDecoder("small-decoder.int8.onnx");
+  w.setEncoder(ModelPack.SMALL.file(dir,0).getPath());w.setDecoder(ModelPack.SMALL.file(dir,1).getPath());
   w.setLanguage("ur");w.setTask("transcribe");
   OfflineModelConfig m=new OfflineModelConfig();m.setWhisper(w);
-  m.setTokens("small-tokens.txt");m.setNumThreads(4);m.setModelType("whisper");
+  m.setTokens(ModelPack.SMALL.file(dir,2).getPath());m.setNumThreads(4);m.setModelType("whisper");
   OfflineRecognizerConfig cfg=new OfflineRecognizerConfig();cfg.setModelConfig(m);
-  return new OfflineRecognizer(assets,cfg);
+  return new OfflineRecognizer(null,cfg);
  }
  String decode(short[] raw){
   int loud=0;
@@ -154,7 +154,8 @@ final class LocalSpeech {
    if(Math.abs((int)raw[i])>180)loud++;
   }
   if(loud<100||raw.length<1600)return "";
-  if(model==null)model=load(assets);
+  if(!ModelPack.SMALL.ready(dir))throw new IllegalStateException();
+  if(model==null)model=load(dir);
   OfflineStream stream=model.createStream();
   try{
    stream.acceptWaveform(samples,RATE);model.decode(stream);

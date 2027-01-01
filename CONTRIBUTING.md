@@ -1,6 +1,6 @@
 # Contributing to Bolo Urdu
 
-Start with the [project handoff](docs/handoff.md), [test plan](docs/dictation-tests.md) and [purple release guide](docs/purple-release.md). The current build packages both offline engines. Prepare TinyASR before running any build variant.
+Start with the [project handoff](docs/handoff.md), [test plan](docs/dictation-tests.md) and [purple release guide](docs/purple-release.md). The current build includes the runtime libraries. Model weights are optional downloads. Prepare TinyASR before running any build variant.
 
 For installation on a phone, use the [beginner guide](README.md). These instructions are for people modifying the source.
 
@@ -31,7 +31,7 @@ Stage the following folders inside `$kit`. The folder names matter. This tempora
 | `offline/classes.jar` | Extract this file from the root of `runtime.aar` using a ZIP reader |
 | `offline/kotlin.jar` | [Kotlin standard library 2.1.21](https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.1.21/kotlin-stdlib-2.1.21.jar) |
 | `offline/r8.jar` | [R8 8.9.35](https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.9.35/r8-8.9.35.jar) |
-| `offline/sherpa-onnx-whisper-small` | Extract the [multilingual Small archive](https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-small.tar.bz2) into `offline`. Keep `small-encoder.int8.onnx`, `small-decoder.int8.onnx` and `small-tokens.txt` in this folder. |
+
 
 <details>
 <summary>SHA-256 hashes of the dependency downloads used for 1.19</summary>
@@ -52,7 +52,7 @@ From the repository root run
 ./build.ps1 -Development
 ```
 
-This compiles the app, runs `test/Check.java`, bundles ARM64 libraries and the model, signs the APK and verifies its signature. The output ends in `-dev.apk`. Its test keystore is created under `%LOCALAPPDATA%\BoloUrduDev` with a public development password. Never use it for production. The development build uses the same package name and a different signature. Test on a separate ARM64 device or emulator to avoid removing an official installation.
+This compiles the app, runs `test/Check.java`, bundles ARM64 libraries, signs the APK and verifies its signature. The output ends in `-dev.apk`. Its test keystore is created under `%LOCALAPPDATA%\BoloUrduDev` with a public development password. Never use it for production. The development build uses the same package name and a different signature. Test on a separate ARM64 device or emulator to avoid removing an official installation.
 
 ## Submit a change
 
@@ -77,4 +77,4 @@ On the first build the signer creates a separate PKCS12 keystore in the local Wi
 
 ### TinyASR and the purple update
 
-Before building 1.21 or 1.22, install Git, Python 3, Rust stable with the aarch64-linux-android target and Android NDK r27d on Windows. Set ANDROID_NDK_HOME to the NDK root. Run ./prepare-tiny.ps1 with PowerShell 7.3+ to verify source and model hashes and build the ARM64 JNI library. Then run ./build.ps1 -Access with the existing BoloKit prerequisites. Never distribute a different signing key as an update. The release workflow checks the purple package and signing certificate for 1.20, 1.21 and 1.22.
+Before building 1.23, install Git, Python 3, Rust stable with the aarch64-linux-android target and Android NDK r27d on Windows. Set ANDROID_NDK_HOME to the NDK root. Run ./prepare-tiny.ps1 with PowerShell 7.3+ to verify source and model hashes and build the ARM64 JNI library. Then run ./build.ps1 -Access with the existing BoloKit prerequisites. Never distribute a different signing key as an update. The release workflow checks the purple package and signing certificate for 1.20 through 1.23.

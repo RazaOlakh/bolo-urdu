@@ -10,7 +10,7 @@ $env:Path="$env:JAVA_HOME\bin;$env:Path"
 $tools="$kit\android-15"
 $jar="$kit\android-35\android.jar"
 $off="$kit\offline"
-$model="$off\sherpa-onnx-whisper-small"
+
 $b="$env:TEMP\run-$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Force "$b\classes","$b\test" | Out-Null
 $manifestPath='AndroidManifest.xml'
@@ -20,11 +20,11 @@ if($Access){
  $resources="$b\res"
  Copy-Item res $resources -Recurse
  (Get-Content "$resources\drawable\logo.xml" -Raw).Replace('#123342','#382267').Replace('#60EDD0','#F5EEFF') | Set-Content "$resources\drawable\logo.xml" -Encoding utf8NoBOM
- (Get-Content AndroidManifest.xml -Raw).Replace('package="app.bolo.urdumix"','package="app.bolo.urdumix.access"').Replace('android:name=".','android:name="app.bolo.urdumix.').Replace('Bolo Urdu','Bolo 1.22').Replace('Bolo · Append','Bolo 1.22 · Append') | Set-Content $manifestPath -Encoding utf8NoBOM
+ (Get-Content AndroidManifest.xml -Raw).Replace('package="app.bolo.urdumix"','package="app.bolo.urdumix.access"').Replace('android:name=".','android:name="app.bolo.urdumix.').Replace('Bolo Urdu','Bolo 1.23').Replace('Bolo · Append','Bolo 1.23 · Append') | Set-Content $manifestPath -Encoding utf8NoBOM
 }
 & "$tools\aapt2.exe" compile --dir $resources -o "$b\res.zip"
 & "$tools\aapt2.exe" link -I $jar --manifest $manifestPath -o "$b\plain.apk" "$b\res.zip"
-javac -encoding UTF-8 --release 11 -cp "$jar;$off\classes.jar;$off\kotlin.jar" -d "$b\classes" src\TouchGuide.java src\Mix.java src\Lexicon.java src\DictionaryView.java src\Main.java src\Panel.java src\Dictation.java src\Bubble.java src\CursorService.java src\Tiny.java src\LocalSpeech.java src\Groq.java src\Vault.java src\Polish.java src\Examples.java src\Review.java src\Append.java
+javac -encoding UTF-8 --release 11 -cp "$jar;$off\classes.jar;$off\kotlin.jar" -d "$b\classes" src\TouchGuide.java src\Mix.java src\Lexicon.java src\DictionaryView.java src\Main.java src\Panel.java src\Dictation.java src\Bubble.java src\CursorService.java src\ModelPack.java src\ModelDialog.java src\Tiny.java src\LocalSpeech.java src\Groq.java src\Vault.java src\Polish.java src\Examples.java src\Review.java src\Append.java
 javac -encoding UTF-8 --release 11 -cp "$b\classes" -d "$b\test" test\Check.java
 java -cp "$b\classes;$b\test" app.bolo.urdumix.Check
 jar cf "$b\program.jar" -C "$b\classes" .
@@ -43,9 +43,9 @@ foreach($notice in 'Kotlin','ONNXRuntime','Sherpa','Whisper'){
  Copy-Item "$PSScriptRoot\licenses\$notice.txt" "$b\assets\licenses"
 }
 Copy-Item "$PSScriptRoot\LICENSE" "$b\assets\licenses\Bolo.txt"
-Copy-Item "$model\small-encoder.int8.onnx","$model\small-decoder.int8.onnx","$model\small-tokens.txt" "$b\assets"
+
 Copy-Item "$kit\tiny\libbolo_tiny.so" "$b\lib\arm64-v8a"
-Copy-Item "$kit\tiny\hi-mr-ur.tzf","$kit\tiny\silero_vad.onnx" "$b\assets"
+
 Copy-Item "$kit\tiny\lib\LICENSE" "$b\assets\licenses\TinyASR.txt"
 Copy-Item "$kit\tiny\Silero-LICENSE" "$b\assets\licenses\Silero.txt"
 jar uf0 "$b\plain.apk" -C $b lib -C $b assets
@@ -80,7 +80,9 @@ java -jar "$tools\lib\apksigner.jar" sign --ks $key --ks-pass env:BOLO_KEY --out
 }
 java -jar "$tools\lib\apksigner.jar" verify --verbose $apk
 $entries=jar tf $apk
-foreach($name in 'lib/arm64-v8a/libbolo_tiny.so','assets/hi-mr-ur.tzf','assets/silero_vad.onnx','lib/arm64-v8a/libsherpa-onnx-jni.so','lib/arm64-v8a/libonnxruntime.so','assets/small-decoder.int8.onnx','assets/small-encoder.int8.onnx','assets/small-tokens.txt'){
+if($entries -match '\.(tzf|onnx)$|small-tokens.txt$'){throw 'Unexpected bundled model'}
+if((Get-Item $apk).Length -gt 35000000){throw 'Check APK size'}
+foreach($name in 'lib/arm64-v8a/libbolo_tiny.so','lib/arm64-v8a/libsherpa-onnx-jni.so','lib/arm64-v8a/libonnxruntime.so'){
  if($entries -notcontains $name){throw "Missing $name"}
 }
 & "$tools\aapt2.exe" dump badging $apk | Select-String 'package:|permission|sdkVersion|launchable'

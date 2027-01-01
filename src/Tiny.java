@@ -1,13 +1,13 @@
 package app.bolo.urdumix;
 
-import android.content.res.AssetManager;
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 import org.json.*;
 
 final class Tiny {
  static { System.loadLibrary("bolo_tiny"); }
  private final StringBuilder text=new StringBuilder();
- private native boolean run(AssetManager assets,short[] pcm,int size,LocalSpeech job);
+ private native boolean runFile(String path,String vad,short[] pcm,int size,LocalSpeech job);
  // Each native callback delivers one UTF-8 word array.
  private void append(byte[] utf8) throws JSONException {
   JSONArray words=new JSONArray(new String(utf8,StandardCharsets.UTF_8));
@@ -17,8 +17,8 @@ final class Tiny {
    text.append(word.getString("text"));
   }
  }
- String decode(AssetManager assets,short[] pcm,int size,LocalSpeech job) throws Exception {
-  if(!run(assets,pcm,size,job))throw new IllegalStateException();
+ String decode(File dir,short[] pcm,int size,LocalSpeech job) throws Exception {
+  if(!runFile(ModelPack.TINY.file(dir,0).getPath(),ModelPack.TINY.file(dir,1).getPath(),pcm,size,job))throw new IllegalStateException();
   return text.toString().trim();
  }
 }

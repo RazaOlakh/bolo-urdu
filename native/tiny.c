@@ -1,25 +1,21 @@
 #include <jni.h>
-#include <android/asset_manager_jni.h>
+
 #include <string.h>
 #include "tinyasr.h"
 
-JNIEXPORT jboolean JNICALL Java_app_bolo_urdumix_Tiny_run(
- JNIEnv *env, jobject self, jobject assets, jshortArray pcm, jint size, jobject job) {
+JNIEXPORT jboolean JNICALL Java_app_bolo_urdumix_Tiny_runFile(
+ JNIEnv *env, jobject self, jstring asr, jstring vad, jshortArray pcm, jint size, jobject job) {
  if (size <= 0 || size > (*env)->GetArrayLength(env, pcm)) return JNI_FALSE;
  jmethodID append = (*env)->GetMethodID(env, (*env)->GetObjectClass(env, self), "append", "([B)V");
  if (!append) return JNI_FALSE;
  jfieldID cancel = (*env)->GetFieldID(env, (*env)->GetObjectClass(env, job), "cancel", "Z");
  if (!cancel) return JNI_FALSE;
- AAssetManager *am = AAssetManager_fromJava(env, assets);
- if (!am) return JNI_FALSE;
- AAsset *asr = AAssetManager_open(am, "hi-mr-ur.tzf", AASSET_MODE_BUFFER);
- AAsset *vad = AAssetManager_open(am, "silero_vad.onnx", AASSET_MODE_BUFFER);
- tinyasr_models *model = NULL;
- if (asr && vad && AAsset_getBuffer(asr) && AAsset_getBuffer(vad))
-  model = tinyasr_load(AAsset_getBuffer(asr), AAsset_getLength(asr),
-                       AAsset_getBuffer(vad), AAsset_getLength(vad), NULL, 0);
- if (asr) AAsset_close(asr);
- if (vad) AAsset_close(vad);
+ const char *path = (*env)->GetStringUTFChars(env, asr, NULL);
+ if (!path) return JNI_FALSE;
+ const char *voice = (*env)->GetStringUTFChars(env, vad, NULL);
+ tinyasr_models *model = voice ? tinyasr_load_file(path, voice, NULL, 0) : NULL;
+ if (voice) (*env)->ReleaseStringUTFChars(env, vad, voice);
+ (*env)->ReleaseStringUTFChars(env, asr, path);
  if (!model) return JNI_FALSE;
  tinyasr_set_threads(model, 4);
  tinyasr_file *file = tinyasr_file_new(model, "ur", 0, NULL, 0);

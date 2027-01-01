@@ -107,6 +107,13 @@ class Panel extends LinearLayout {
  void listen(){listen(false);}
  void listen(boolean compare){
   if(busy){stopNow();return;}
+  ModelPack needed=compare?ModelPack.TINY:prefs.getBoolean("groq",false)?null:
+   prefs.getBoolean("tiny",false)?ModelPack.TINY:prefs.getBoolean("local",false)?ModelPack.SMALL:null;
+  if(needed!=null&&!needed.ready(ModelDialog.folder(c))){
+   if(c instanceof Main)((Main)c).models(needed);
+   else Toast.makeText(c,"Open Bolo → Offline models → "+needed.title,Toast.LENGTH_LONG).show();
+   return;
+  }
   if(c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
    if(c instanceof Main)((Main)c).permission();else error(9);return;
   }

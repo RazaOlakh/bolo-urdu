@@ -14,15 +14,6 @@ git -C "$w/lib" ls-tree -r $rev -- src include LICENSE Cargo.toml | ForEach-Obje
  $a=$_ -split '\s+'
  if((git -C "$w/lib" hash-object $a[3]) -ne $a[2]){throw $a[3]}
 }
-$files=@{
- 'hi-mr-ur.tzf.gz'='5F537351717B1770462A9D5B5C073E02A8F861B7610AFCF517F7B7127CFF3840'
- 'silero_vad.onnx.gz'='4F4FD094F7D05A852D037C5C190C91FD2C0B87047F4F788DA63AD7322E7FBC13'
-}
-foreach($file in $files.Keys){
- if(!(Test-Path "$w/$file")){curl.exe -fsSL "https://raw.githubusercontent.com/dkaraush/tinyasr/$rev/models/$file" -o "$w/$file"}
- if((Get-FileHash "$w/$file").Hash -ne $files[$file]){throw $file}
- python -c "import gzip,pathlib,sys; p=pathlib.Path(sys.argv[1]); p.with_suffix('').write_bytes(gzip.decompress(p.read_bytes()))" "$w/$file"
-}
 if(!(Test-Path "$w/Silero-LICENSE")){curl.exe -fsSL https://raw.githubusercontent.com/snakers4/silero-vad/master/LICENSE -o "$w/Silero-LICENSE"}
 cargo build --manifest-path "$w/lib/Cargo.toml" --target-dir "$w/android" --release --features c-api --target aarch64-linux-android
 $bin="$ndk/toolchains/llvm/prebuilt/windows-x86_64/bin"
