@@ -2,7 +2,9 @@
 
 Read [project context](handoff.md) and [build prerequisites](../CONTRIBUTING.md). Use PowerShell 7.3+ from this repository. For documentation changes, review, commit, push and verify the remote commit. Only publish a new APK for an installable change.
 
-## Known good release
+## Signed builds
+
+- Purple 1.22, version code 23, file `Bolo-Access-1.22.apk`, 448,145,225 bytes. Local SHA-256 `5ffd8ab5d19b91e826d4c0d00ba8d9f1017f948b921a05a389dc7717bef35007`.
 
 - [1.21](https://github.com/RazaOlakh/bolo-urdu/releases/tag/v1.21) was published from `a02ee84` by [run 53164129176](https://github.com/RazaOlakh/bolo-urdu/actions/runs/53164129176). Android version code 22, minimum API 29, target 35, ARM64.
 - Package `app.bolo.urdumix.access`, file `Bolo-Access-1.21.apk`, 448,128,772 bytes. SHA-256 `f212e3902155fea9d8bc862fe271749fb1a5c5623d3071a708b841c1f7957d58` matched the uploaded asset.
@@ -12,8 +14,8 @@ Read [project context](handoff.md) and [build prerequisites](../CONTRIBUTING.md)
 ## Prepare and test
 
 1. Check `git status -sb`, `git remote -v`, `gh auth status` and the latest published tag. Confirm the intended repo and branch. Keep unrelated work untouched. Avoid staging the parent workspace.
-2. Increment versionName and versionCode in [AndroidManifest.xml](../AndroidManifest.xml). Update both hard-coded purple labels in [build.ps1](../build.ps1) and the purple version condition in [release.yml](../.github/workflows/release.yml). At 1.21 only 1.20 and 1.21 select the purple certificate. A future version will take the green branch unless updated. Refresh both guides and the handoff.
-3. Stage BoloKit as described in CONTRIBUTING. [prepare-tiny.ps1](../prepare-tiny.ps1) verifies pinned sources and compressed models, builds a Rust static library for aarch64-linux-android and links the JNI bridge with NDK clang. On the original machine Rust was installed under BoloKit/tiny with separate cargo and rustup homes. If needed, use these session-local settings.
+2. Increment versionName and versionCode in [AndroidManifest.xml](../AndroidManifest.xml). Update both hard-coded purple labels in [build.ps1](../build.ps1) and the purple version condition in [release.yml](../.github/workflows/release.yml). At 1.22 only 1.20, 1.21 and 1.22 select the purple certificate. A future version will take the green branch unless updated. Refresh both guides and the handoff.
+3. The signer refuses to overwrite an existing APK. Before rebuilding the same unpublished version, verify the previous hash and archive the previous local build outside the repo. Stage BoloKit as described in CONTRIBUTING. [prepare-tiny.ps1](../prepare-tiny.ps1) verifies pinned sources and compressed models, builds a Rust static library for aarch64-linux-android and links the JNI bridge with NDK clang. On the original machine Rust was installed under BoloKit/tiny with separate cargo and rustup homes. If needed, use these session-local settings.
 
 ```powershell
 $kit = Join-Path $HOME 'AppData/Local/Temp/BoloKit'

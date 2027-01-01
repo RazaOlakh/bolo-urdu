@@ -2,6 +2,12 @@
 
 Return to the [project handoff](handoff.md). Use invented test sentences. Never ask for an API key in chat or upload personal audio to Git.
 
+## Dictionary checks for 1.22
+
+The Java checks cover trimmed keys, duplicate precedence, empty values, embedded equals signs, malformed lines, blank dictionaries and round trips. Run `python test/dictionary.py` for desktop SQLite rollback, uniqueness, update, delete and reopen checks using the app schema. Both passed locally. These do not exercise Android lifecycle or UI.
+
+On a test device, add a fictional custom rule in 1.21 and update in place. Check migration, Urdu and English search, Add, duplicate prevention, rename, Cancel, Delete confirmation and persistence after restart. Delete the last entry in a disposable profile and ensure it stays empty on restart. Test normal dictation in both the home panel and bubble after an edit. Check that the keyboard leaves Save visible.
+
 ## Evidence through 1.21
 
 | Test | Observed result | Limits |

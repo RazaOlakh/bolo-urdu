@@ -2,13 +2,15 @@
 
 # Bolo Urdu
 
-## New in 1.21
+[Data and privacy](PRIVACY.md) · [Verify the signer](SECURITY.md) · [Build or contribute](CONTRIBUTING.md)
 
-Update purple 1.20 in place to keep your saved words. Open **Voice** to choose **TinyASR · Urdu · Offline**. Tap **Mic**, speak, then tap **Stop**. The bubble uses the same engine. The screenshots below show the earlier layout.
+## New in 1.22
+
+Update purple 1.20 or 1.21 in place. Your existing spelling rules are imported into a local SQLite dictionary. Search in either language and tap a result to edit it. The database holds spelling pairs only. Open **Voice** to choose **TinyASR · Urdu · Offline**. Tap **Mic**, speak, then tap **Stop**. The bubble uses the same engine. The screenshots below show the earlier layout.
 
 To try mixed speech, set your Groq key under **Voice**. Open **Compare & test → Record once**, confirm **Record**, speak a sentence and tap **Stop**. Try “آج میں نے Samsung Galaxy A18 کی قیمت 206 یورو دیکھی۔” Check spelling, missing words and digits. Bolo sends this one recording to Groq even if you normally use offline dictation. It shows both transcripts before correction and dictionary substitutions. Groq uses Bolo’s usual prompt with example brand names. Try unfamiliar names too. Reopen **Last result** within 5 minutes.
 
-> **Purple Bolo 1.21** installs alongside [green Bolo 1.19](https://github.com/RazaOlakh/bolo-urdu/releases/tag/v1.19). Your settings, dictionary and API key stay in the original app. Enable only one bubble at a time. If Advanced Protection blocks direct typing, keep it on and tap Paste on your keyboard.
+> **Purple Bolo 1.22** installs alongside [green Bolo 1.19](https://github.com/RazaOlakh/bolo-urdu/releases/tag/v1.19). Your settings, dictionary and API key stay in the original app. Enable only one bubble at a time. If Advanced Protection blocks direct typing, keep it on and tap Paste on your keyboard.
 
 **Speak in Urdu, keep English names in English, and use the keyboard you already know.** Bolo turns speech into text you can paste into messages, notes and other apps. You can start offline without signing in.
 
@@ -35,7 +37,7 @@ Tap any image to enlarge it. The outer screenshots show Bolo’s controls and a 
 ## Install on your phone
 
 1. Open the **[latest release](https://github.com/RazaOlakh/bolo-urdu/releases/latest)** on your Android phone. Scroll down to **Assets** and expand it if needed.
-2. Tap the file ending in **.apk**. For version 1.21, choose **Bolo-Access-1.21.apk**. The ZIP and TAR files contain code for developers.
+2. Tap the file ending in **.apk**. For version 1.22, choose **Bolo-Access-1.22.apk**. The ZIP and TAR files contain code for developers.
 3. Wait for the download to finish. Open **My Files → Downloads** or your browser’s downloads and tap the APK. [Optional file check](#verify-a-download).
 4. If Android asks whether this browser or file manager may install apps, review the source first. If you allow it, turn that permission back off after installation. Keep your phone’s security protections enabled. If installation is blocked by policy, stop there.
 5. Tap **Install**, then **Open**. For an update, install the new APK over the existing app to preserve settings.
@@ -83,12 +85,12 @@ The key is encrypted on the phone using Android Keystore. Clear the key from key
 
 ### Teach Bolo a spelling
 
-Open **📁 Dictionary** and add a new line to the existing list. Put the spelling Bolo produces on the left of the equals sign and your preferred spelling on the right.
+Open **📁 Dictionary** and search for the word Bolo wrote or the spelling you want. Tap a result to edit it. To remove an entry, tap **Delete** and confirm. For a new spelling, tap **+ Add word**. Enter the two parts separately without an equals sign.
 
-```text
-کارفور=Carrefour
-واٹس ایپ=WhatsApp
-```
+| What Bolo heard | Preferred spelling |
+| --- | --- |
+| کارفور | Carrefour |
+| واٹس ایپ | WhatsApp |
 
 Tap **Save** and try the phrase again. Use specific phrases to avoid changing unrelated words. The dictionary changes written text after recognition.
 
@@ -105,10 +107,10 @@ Tap **Save** and try the phrase again. Use specific phrases to avoid changing un
 
 ## Verify a download
 
-Each [release](https://github.com/RazaOlakh/bolo-urdu/releases) includes **SHA256SUMS.txt**. It lists a fingerprint for each APK. On Windows, open PowerShell in the download folder and run this command for version 1.21.
+Each [release](https://github.com/RazaOlakh/bolo-urdu/releases) includes **SHA256SUMS.txt**. It lists a fingerprint for each APK. On Windows, open PowerShell in the download folder and run this command for version 1.22.
 
 ```powershell
-Get-FileHash .\Bolo-Access-1.21.apk -Algorithm SHA256
+Get-FileHash .\Bolo-Access-1.22.apk -Algorithm SHA256
 ```
 
 Compare every character of the hash with the line for that file. Uppercase and lowercase are equivalent. If they differ, discard the download.

@@ -16,14 +16,18 @@ public final class Mix {
  "گلووو=Glovo","گلوو=Glovo","ڈیلیوری=delivery","نیویگیشن=navigation","بیٹری=battery","چیٹ جی پی ٹی=ChatGPT",
  "دو سو چھ=206","دوسو چھ=206","کاری فور=Carrefour","دلیوری=delivery","نویگیشن=navigation","دو سو آٹھ=208","دوسو آٹھ=208","ایک سو ننانوے=199","دو سو=200");
  static final String L="(?<![\\p{L}\\p{M}\\p{N}_])",R="(?![\\p{L}\\p{M}\\p{N}_])";
- static String clean(String input,String rules){
-  String t=input.replaceAll(L+"سامشنگ لیکسی"+R,"Samsung Galaxy");
-  for(int n=0;n<10;n++) t=t.replace((char)(0x6f0+n),(char)('0'+n)).replace((char)(0x660+n),(char)('0'+n));
-  Map<String,String> words=new HashMap<>();
+ static Map<String,String> parse(String rules){
+  Map<String,String> words=new LinkedHashMap<>();
   for(String row:rules.split("\n")){
    int i=row.indexOf('=');
    if(i>0 && !row.substring(0,i).trim().isEmpty())words.put(row.substring(0,i).trim(),row.substring(i+1).trim());
   }
+  return words;
+ }
+ static String clean(String input,String rules){
+  String t=input.replaceAll(L+"سامشنگ لیکسی"+R,"Samsung Galaxy");
+  for(int n=0;n<10;n++) t=t.replace((char)(0x6f0+n),(char)('0'+n)).replace((char)(0x660+n),(char)('0'+n));
+  Map<String,String> words=parse(rules);
   List<String> keys=new ArrayList<>(words.keySet());
   keys.sort((a,b)->b.length()-a.length());
   if(!keys.isEmpty()){

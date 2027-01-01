@@ -1,0 +1,146 @@
+package app.bolo.urdumix;
+
+import android.app.*;
+import android.database.sqlite.*;
+import android.text.*;
+import android.view.*;
+import android.widget.*;
+import java.util.*;
+
+final class DictionaryView {
+ private final Main host;
+ private final Panel p;
+ private final Lexicon store;
+ private final EditText search;
+ private final TextView count;
+ private final Button add;
+ private final ListView list;
+ private final AlertDialog dialog;
+ private Map<String,String> entries=Collections.emptyMap();
+ private final ArrayList<String> keys=new ArrayList<>();
+ private boolean saving;
+
+ DictionaryView(Main activity){
+  host=activity;p=host.p;store=Lexicon.get(host);
+  LinearLayout body=column();
+  search=field(body,"Search · لفظ تلاش کریں","");
+  count=label(body,"Loading…");
+  list=new ListView(host);
+  list.setDividerHeight(p.dp(5));
+  body.addView(list,new LinearLayout.LayoutParams(-1,0,1));
+  list.setAdapter(new BaseAdapter(){
+   public int getCount(){return keys.size();}
+   public String getItem(int i){return keys.get(i);}
+   public long getItemId(int i){return i;}
+   public View getView(int i,View recycled,ViewGroup parent){
+    LinearLayout row=(LinearLayout)recycled;
+    if(row==null){
+     row=column();
+     row.setBackground(Panel.bg(0xff302b43,p.dp(14)));
+     label(row,"").setTextSize(17);
+     TextView result=label(row,"");
+     result.setTextSize(18);result.setTextColor(0xff83ecd6);
+    }
+    String key=getItem(i);
+    ((TextView)row.getChildAt(0)).setText(key);
+    ((TextView)row.getChildAt(1)).setText(entries.get(key).isEmpty()?"(Remove word)":entries.get(key));
+    return row;
+   }
+  });
+  list.setOnItemClickListener((v,row,i,id)->edit(keys.get(i)));
+  search.addTextChangedListener(new TextWatcher(){
+   public void onTextChanged(CharSequence s,int a,int b,int c){}
+   public void beforeTextChanged(CharSequence s,int a,int b,int c){}
+   public void afterTextChanged(Editable s){filter();}
+  });
+  dialog=new AlertDialog.Builder(host).setTitle("Dictionary · اپنی لغت")
+   .setView(body).setNegativeButton("Close",null).setPositiveButton("+ Add word",null).create();
+  dialog.show();
+  Window window=dialog.getWindow();
+  window.setLayout(-1,-1);
+  window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+  add=dialog.getButton(-1);add.setEnabled(false);
+  add.setOnClickListener(v->edit(null));
+  store.io.execute(()->{
+   try{
+    Map<String,String> data=store.read();
+    host.runOnUiThread(()->{if(active()){entries=data;filter();add.setEnabled(true);}});
+   }catch(SQLiteException e){host.runOnUiThread(()->{if(active())count.setText("Could not open dictionary. Close and retry.");});}
+  });
+ }
+ private boolean active(){return dialog.isShowing()&&!host.isFinishing()&&!host.isDestroyed();}
+ private LinearLayout column(){
+  LinearLayout view=new LinearLayout(host);view.setOrientation(1);
+  view.setPadding(p.dp(16),p.dp(8),p.dp(16),p.dp(8));return view;
+ }
+ private TextView label(LinearLayout view,String text){
+  TextView v=new TextView(host);v.setText(text);v.setTextColor(0xffd5caff);
+  v.setPadding(0,p.dp(2),0,p.dp(4));view.addView(v,-1,-2);return v;
+ }
+ private EditText field(LinearLayout view,String hint,String value){
+  EditText input=new EditText(host);input.setSingleLine(true);input.setHint(hint);
+  input.setText(value);input.setMinHeight(p.dp(48));input.setSaveEnabled(false);
+  view.addView(input,-1,-2);return input;
+ }
+ private void filter(){
+  String q=search.getText().toString().trim().toLowerCase(Locale.ROOT);
+  keys.clear();
+  for(Map.Entry<String,String> e:entries.entrySet())
+   if(e.getKey().toLowerCase(Locale.ROOT).contains(q)||e.getValue().toLowerCase(Locale.ROOT).contains(q))keys.add(e.getKey());
+  count.setText(keys.isEmpty()?"No matches · نیا لفظ شامل کریں":keys.size()+" / "+entries.size()+"   ·   تبدیلی کے لیے لفظ دبائیں");
+  ((BaseAdapter)list.getAdapter()).notifyDataSetChanged();
+ }
+ private void edit(String old){
+  if(saving)return;
+  LinearLayout body=column();
+  label(body,"What Bolo heard · جو لکھا گیا");
+  EditText from=field(body,"کارفور",old==null?search.getText().toString().trim():old);
+  label(body,"Preferred spelling · درست لفظ");
+  EditText to=field(body,"Carrefour",old==null?"":entries.get(old));
+  TextView message=label(body,"");
+  AlertDialog.Builder b=new AlertDialog.Builder(host).setTitle(old==null?"Add word · نیا لفظ":"Edit word · تبدیلی")
+   .setView(body).setNegativeButton("Cancel",null).setPositiveButton("Save",null);
+  if(old!=null)b.setNeutralButton("Delete",null);
+  AlertDialog editor=b.show();
+  if(old!=null)editor.getButton(-3).setOnClickListener(v->
+   new AlertDialog.Builder(host).setTitle("Delete this word?").setMessage(old)
+    .setNegativeButton("Cancel",null).setPositiveButton("Delete",(d,w)->save(editor,message,old,null,null)).show());
+  editor.getButton(-1).setOnClickListener(v->{
+   String key=from.getText().toString().trim(),value=to.getText().toString().trim();
+   if(key.isEmpty()||key.contains("=")||key.contains("\n")||key.contains("\r")){
+    from.setError("ایک لفظ یا فقرہ لکھیں، = کے بغیر");return;
+   }
+   if(value.isEmpty()||value.contains("\n")||value.contains("\r")){
+    to.setError("درست لفظ یا فقرہ لکھیں");return;
+   }
+   if(!key.equals(old)&&entries.containsKey(key)){from.setError("یہ لفظ پہلے سے موجود ہے");return;}
+   save(editor,message,old,key,value);
+  });
+ }
+ private void save(AlertDialog editor,TextView message,String old,String key,String value){
+  if(saving)return;
+  saving=true;editor.setCancelable(false);
+  for(int id:new int[]{-1,-2,-3})if(editor.getButton(id)!=null)editor.getButton(id).setEnabled(false);
+  message.setText("Saving…");
+  store.io.execute(()->{
+   try{
+    Map<String,String> data=store.change(old,key,value);
+    host.runOnUiThread(()->{
+     saving=false;
+     if(!active())return;
+     entries=data;editor.dismiss();search.setText("");filter();
+     if(key!=null)list.setSelection(Math.max(0,keys.indexOf(key)));
+     Toast.makeText(host,key==null?"لفظ حذف ہو گیا":"لفظ محفوظ ہو گیا",0).show();
+    });
+   }catch(SQLiteException e){
+    host.runOnUiThread(()->{
+     saving=false;
+     if(!active())return;
+     editor.setCancelable(true);
+     for(int id:new int[]{-1,-2,-3})if(editor.getButton(id)!=null)editor.getButton(id).setEnabled(true);
+     message.setText("Could not save. Check storage and retry.");
+    });
+   }
+  });
+ }
+}

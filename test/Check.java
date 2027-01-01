@@ -2,6 +2,14 @@ package app.bolo.urdumix;
 class Check {
  static void check(String a,String b){String c=Mix.clean(a,Mix.DEFAULTS);if(!c.equals(b)) throw new AssertionError(c);}
  public static void main(String[] args){
+ String legacy=" کارفور = old\r\ninvalid\n=skip\nکارفور=Carrefour\nخالی=\nقیمت=2=2";
+ java.util.Map<String,String> parsed=Mix.parse(legacy);
+ if(parsed.size()!=3||!"Carrefour".equals(parsed.get("کارفور"))||!"".equals(parsed.get("خالی"))||
+    !"2=2".equals(parsed.get("قیمت"))||!Mix.parse("").isEmpty())throw new AssertionError("dictionary migration");
+ java.util.StringJoiner saved=new java.util.StringJoiner("\n");
+ parsed.forEach((k,v)->saved.add(k+"="+v));
+ if(!Mix.parse(saved.toString()).equals(parsed))throw new AssertionError("dictionary round trip");
+ System.out.println("Legacy dictionary parsing and round trip passed");
  TouchGuide touch=new TouchGuide();
  touch.down(true,8,72);
  if(touch.move(22)||!touch.tap(22))throw new AssertionError("locked tremor");

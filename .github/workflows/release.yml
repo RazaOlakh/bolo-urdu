@@ -26,6 +26,7 @@ jobs:
           set -euo pipefail
           jar="$ANDROID_HOME/platforms/android-35/android.jar"
           test -f "$jar"
+          python3 test/dictionary.py
           mkdir classes
           javac --release 11 -encoding UTF-8 -cp "$jar" -d classes src/{Groq,Dictation,Mix,Review,Polish,TouchGuide}.java test/Check.java
           java -cp classes app.bolo.urdumix.Check
@@ -51,7 +52,7 @@ jobs:
             file="Bolo-Urdu-$v.apk"
             package=app.bolo.urdumix
             cert=e604c6421c6add0c2e4de84e4d564c836621daacd3d576458cb883c9eeb9c9a8
-            if [[ "$v" == 1.20 || "$v" == 1.21 ]]; then
+            if [[ "$v" == 1.20 || "$v" == 1.21 || "$v" == 1.22 ]]; then
               file="Bolo-Access-$v.apk"
               package=app.bolo.urdumix.access
               cert=66054f6af71f3fbda947649b15d4fb47874732e42f9dce302f6655e05c63ec40
@@ -61,6 +62,14 @@ jobs:
             grep -Fx "Signer #1 certificate SHA-256 digest: $cert" cert.txt
             "$tools/aapt2" dump badging "$file" > info.txt
             grep -F "package: name='$package'" info.txt | grep -F "versionName='$v'"
+            if [[ "$v" == 1.22 ]]; then
+              for notice in Bolo Kotlin ONNXRuntime Sherpa Whisper TinyASR Silero; do
+                unzip -p "$file" "assets/licenses/$notice.txt" > notice.txt
+                test -s notice.txt
+              done
+              unzip -p "$file" assets/licenses/Bolo.txt | tr -d '\r' > notice.txt
+              tr -d '\r' < LICENSE | cmp - notice.txt
+            fi
             sha256sum "$file" >> SHA256SUMS.txt
             rm "$file"
           done

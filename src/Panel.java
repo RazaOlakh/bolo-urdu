@@ -44,7 +44,7 @@ class Panel extends LinearLayout {
   b.setOnClickListener(v->action.run());return b;
  }
  Panel(Context context,Sink output){
-  super(context);c=context;sink=output;prefs=c.getSharedPreferences("words",0);
+  super(context);c=context;sink=output;prefs=c.getSharedPreferences("words",0);Lexicon.get(c);
   setBackgroundColor(0xff141320);setPadding(dp(10),dp(6),dp(10),dp(8));setOrientation(VERTICAL);
   label=line("BOLO   /   اردو + English",14,0xffcabbff);
   preview=line("مائیک دبائیں اور اردو میں بولیں",18,0xfff3f6fa);
@@ -71,7 +71,7 @@ class Panel extends LinearLayout {
  }
  void reset(){draft="";end();label.setText("BOLO   /   اردو + English");preview.setText("مائیک دبائیں اور اردو میں بولیں");}
  void show(String raw){
-  draft=Mix.clean(raw,prefs.getString("list",Mix.DEFAULTS));preview.setText(draft);preview.scrollTo(0,0);
+  draft=Mix.clean(raw,Lexicon.get(c).rules());preview.setText(draft);preview.scrollTo(0,0);
   label.setText("متن چیک کریں");accept.setEnabled(!draft.isEmpty());
  }
  void error(int code){
@@ -84,7 +84,7 @@ class Panel extends LinearLayout {
   label.setText(code==9?"Bolo ایپ میں مائیک کی اجازت دیں":code==12||code==13?"اردو دستیاب نہیں، فون کی زبانیں چیک کریں":code==1||code==2?"انٹرنیٹ چیک کریں":"دوبارہ کوشش کریں  ·  "+code);
  }
  void displayDraft(){
-  draft=Mix.clean(session.current(),prefs.getString("list",Mix.DEFAULTS));
+  draft=Mix.clean(session.current(),Lexicon.get(c).rules());
   preview.setText(draft);
   preview.post(()->{if(preview.getLayout()!=null)preview.scrollTo(0,Math.max(0,preview.getLayout().getHeight()-preview.getHeight()+preview.getTotalPaddingTop()+preview.getTotalPaddingBottom()));});
  }

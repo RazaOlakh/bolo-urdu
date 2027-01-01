@@ -14,12 +14,14 @@
 /res/xml/ime.xml
 !/test/
 !/test/Check.java
+!/test/dictionary.py
 !/.github/
 !/.github/workflows/
 !/.github/workflows/*.yml
 !/LICENSE
 !/CONTRIBUTING.md
 !/SECURITY.md
+!/PRIVACY.md
 !/README.ur.md
 !/docs/
 !/docs/bolo.svg

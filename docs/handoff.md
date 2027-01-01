@@ -2,13 +2,23 @@
 
 Start with the [English](../README.md) or [Urdu](../README.ur.md) user guide. For a change, read the [test plan](dictation-tests.md) and [release guide](purple-release.md). These notes preserve decisions from development through [purple 1.21](https://github.com/RazaOlakh/bolo-urdu/releases/tag/v1.21), source commit `a02ee84`. Check Git history for later changes.
 
+## Open source maintenance
+
+The maintainer explicitly wants Bolo public. Keep the existing MIT license for original work, bundle attribution with APKs, and review each new dependency separately. Maintain [privacy information](../PRIVACY.md), [both signing fingerprints](../SECURITY.md) and build instructions. Keep user credentials and fixtures outside the public tree. Never upload the parent workspace.
+
+## 1.22 update
+
+The maintainer requested a friendlier UI and SQLite. [DictionaryView](../src/DictionaryView.java) supports bilingual substring search, separate input fields, duplicate warnings and confirmed deletion. [Lexicon](../src/Lexicon.java) imports the effective 1.21 rules into dictionary.db on first creation, using the last value for duplicate spellings. An empty old dictionary stays empty. Original legacy text remains as a local fallback. Edits go to SQLite only. The bubble and the app share a cached rule snapshot. Audio, transcripts and API keys stay out of this database. An older build cannot see subsequent SQLite edits.
+
+The signed purple 1.22 build passed desktop checks. Test the upgrade and keyboard layout on a physical phone before claiming device success. The earlier product history follows.
+
 ## What the user wants
 
 A small draggable voice bubble for everyday dictation in Pakistani Urdu across messaging and other apps. Keep Samsung Keyboard as the default. Keep Google Voice Typing available. Wispr Flow is the usability reference. The maintainer liked its mixed writing and wanted an alternative when the weekly allowance ran out. Other tools tested sometimes translated whole sentences, wrote brands phonetically or required permissions blocked by the phone. The priority is accurate mixed speech, even when internet is available. An offline choice still matters.
 
 - Tap once to start and again to stop. Allow natural pauses. Preserve the opening and trailing words, negation, prices, names and intent. Transcribe questions without answering them. Keep Urdu in Urdu script, English names in Latin script and digits in 0–9 form. Use natural punctuation and avoid aggressive rewriting.
 - Show the bubble with the keyboard and hide it when the keyboard closes. Keep the compact waveform, free dragging including near the keyboard, and optional larger size, position presets, lock, accidental tap filter and ready vibration. No enforced left or right side. Test alongside Wispr Flow. The user reported both bubbles eventually appeared together after earlier disappearing or flickering.
-- Keep routine controls visible. In 1.21 the dark purple home groups Voice, Bubble settings and Compare & test into collapsible sections. Dictionary is a separate editor behind a folder button. It still uses the original preferences entry, with one replacement per line. Save commits changes, Cancel discards them. Avoid exposing the whole list on the home screen.
+- Keep routine controls visible. In 1.21 the dark purple home groups Voice, Bubble settings and Compare & test into collapsible sections. Dictionary is a separate editor behind a folder button. Through 1.21 it used the original preferences entry, with one replacement per line. Save commits changes, Cancel discards them. Avoid exposing the whole list on the home screen.
 - Keep beginner instructions short and bilingual. Show the real UI. The README images predate 1.21. Replace them when clean, non-personal device captures are available.
 
 ## Decisions and limits
@@ -39,7 +49,7 @@ All Java links refer to the shared source package. The purple build rewrites the
 
 ## Next session
 
-1. Confirm which purple build is installed. Physical phone testing of 1.21 remains pending. Keep Advanced Protection and Auto Blocker enabled. A release upload does not install an app.
+1. Confirm which purple build is installed. Physical phone testing of 1.22 remains pending. Keep Advanced Protection and Auto Blocker enabled. A release upload does not install an app.
 2. Check dictionary persistence, bubble behaviour and offline output, then run [the same-recording comparison](dictation-tests.md). Check English names outside the prompt before recommending a default.
 3. Investigate remaining word losses at the stage where they occur. Keep the fallback until a supported insertion path is demonstrated on a protected device. No silent send or secret collection.
 4. Record the device result, version and remaining questions here. Keep personal samples local. Follow [delivery instructions](../AGENTS.md).

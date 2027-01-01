@@ -241,20 +241,7 @@ public class Main extends Activity {
    if(expand){arrow(header,true);card.setVisibility(0);}
   });
  }
- void dictionary(){
-  EditText words=new EditText(this);
-  words.setText(p.prefs.getString("list",Mix.DEFAULTS));
-  words.setGravity(android.view.Gravity.TOP);
-  words.setMinLines(5);words.setMaxLines(14);
-  words.setTextSize(16);words.setPadding(p.dp(22),p.dp(12),p.dp(22),p.dp(12));
-  new AlertDialog.Builder(this).setTitle("Dictionary · اپنی لغت")
-   .setMessage("ہر سطر میں ایک تبدیلی لکھیں، مثلاً کارفور=Carrefour")
-   .setView(words).setNegativeButton("Cancel",null)
-   .setPositiveButton("Save",(d,w)->{
-    p.prefs.edit().putString("list",words.getText().toString()).apply();
-    Toast.makeText(this,"لغت محفوظ ہو گئی",Toast.LENGTH_SHORT).show();
-   }).show();
- }
+ void dictionary(){new DictionaryView(this);}
  SharedPreferences.OnSharedPreferenceChangeListener keyListener;
  public void onDestroy(){p.prefs.unregisterOnSharedPreferenceChangeListener(keyListener);super.onDestroy();}
  void keyDialog(RadioGroup group){
