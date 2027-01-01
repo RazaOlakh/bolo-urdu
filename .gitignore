@@ -14,6 +14,8 @@
 /res/xml/ime.xml
 !/test/
 !/test/Check.java
+!/test/abi.py
+!/test/contrast.py
 !/test/dictionary.py
 !/test/PackCheck.java
 !/.github/
@@ -32,6 +34,7 @@
 !/docs/controls.jpg
 !/docs/compare.jpg
 !/docs/accessibility-review.md
+!/docs/native-design.md
 !/sign-access.ps1
 !/AGENTS.md
 !/prepare-tiny.ps1

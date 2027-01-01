@@ -24,15 +24,15 @@ final class DictionaryView {
   host=activity;p=host.p;store=Lexicon.get(host);
   LinearLayout body=column();
   search=field(body,"Search · لفظ تلاش کریں","");
-  archive=new Button(host);archive.setText("Previous words · پرانے الفاظ");
+  archive=new Button(host);Ui.style(archive,false);archive.setText("Previous words · پرانے الفاظ");
   archive.setVisibility(View.GONE);body.addView(archive,-1,-2);
   archive.setOnClickListener(v->new AlertDialog.Builder(host).setTitle("Previous words")
    .setMessage("These entries matched the old built-in list on this phone. Restore missing words without replacing edits, or permanently delete the archived list.\n\nپرانی فہرست واپس لائیں یا حذف کریں۔ موجودہ الفاظ محفوظ رہیں گے۔")
    .setNegativeButton("Cancel",null).setNeutralButton("Delete archive",(d,w)->resolve(false))
    .setPositiveButton("Restore",(d,w)->resolve(true)).show());
-  count=label(body,"Loading…");
+  count=label(body,"Loading…");Ui.live(count);
   list=new ListView(host);
-  list.setDividerHeight(p.dp(5));
+  list.setDividerHeight(p.dp(5));list.setDrawSelectorOnTop(true);
   body.addView(list,new LinearLayout.LayoutParams(-1,0,1));
   list.setAdapter(new BaseAdapter(){
    public int getCount(){return keys.size();}
@@ -41,8 +41,9 @@ final class DictionaryView {
    public View getView(int i,View recycled,ViewGroup parent){
     LinearLayout row=(LinearLayout)recycled;
     if(row==null){
-     row=column();
-     row.setBackground(Panel.bg(0xff302b43,p.dp(14)));
+     row=column();row.setMinimumHeight(p.dp(56));
+     row.setBackground(Panel.bg(Ui.TONAL,p.dp(14)));
+     row.setScreenReaderFocusable(true);
      label(row,"").setTextSize(17);
      TextView result=label(row,"");
      result.setTextSize(18);result.setTextColor(0xff83ecd6);
@@ -50,6 +51,7 @@ final class DictionaryView {
     String key=getItem(i);
     ((TextView)row.getChildAt(0)).setText(key);
     ((TextView)row.getChildAt(1)).setText(entries.get(key).isEmpty()?"(Remove word)":entries.get(key));
+    row.setContentDescription("Edit "+key+" · "+((TextView)row.getChildAt(1)).getText());
     return row;
    }
   });
@@ -63,15 +65,22 @@ final class DictionaryView {
    .setView(body).setNegativeButton("Close",null).setPositiveButton("+ Add word",null).create();
   dialog.show();
   Window window=dialog.getWindow();
-  window.setLayout(-1,-1);
+  Ui.fitDialog(dialog,host);
   window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
   add=dialog.getButton(-1);add.setEnabled(false);
-  add.setOnClickListener(v->edit(null));
+  load();
+ }
+ private void load(){
+  search.setEnabled(false);add.setEnabled(false);count.setTextColor(Ui.MUTED);
+  count.setText("Loading dictionary…");
   store.io.execute(()->{
    try{
     Map<String,String> data=store.read();
-    host.runOnUiThread(()->{if(active()){entries=data;filter();add.setEnabled(true);}});
-   }catch(SQLiteException e){host.runOnUiThread(()->{if(active())count.setText("Could not open dictionary. Close and retry.");});}
+    host.runOnUiThread(()->{if(active()){entries=data;filter();search.setEnabled(true);add.setText("+ Add word");add.setOnClickListener(v->edit(null));add.setEnabled(true);}});
+   }catch(SQLiteException e){host.runOnUiThread(()->{if(active()){
+     count.setTextColor(Ui.ERROR);count.setText("Could not open dictionary. Check storage.");
+     add.setText("Retry");add.setOnClickListener(v->load());add.setEnabled(true);
+    }});}
   });
  }
  private void resolve(boolean restore){
@@ -99,24 +108,27 @@ final class DictionaryView {
   view.addView(input,-1,-2);return input;
  }
  private void filter(){
+  count.setTextColor(Ui.MUTED);
   String q=search.getText().toString().trim().toLowerCase(Locale.ROOT);
   keys.clear();
   for(Map.Entry<String,String> e:entries.entrySet())
    if(e.getKey().toLowerCase(Locale.ROOT).contains(q)||e.getValue().toLowerCase(Locale.ROOT).contains(q))keys.add(e.getKey());
   archive.setVisibility(store.hasArchive?View.VISIBLE:View.GONE);
-  count.setText(entries.isEmpty()?"Empty · نیا لفظ شامل کریں":keys.isEmpty()?"No matches · نیا لفظ شامل کریں":keys.size()+" / "+entries.size()+"   ·   تبدیلی کے لیے لفظ دبائیں");
+  count.setText(entries.isEmpty()?"Tap + Add word to start · نیا لفظ شامل کریں":keys.isEmpty()?"No matches · Try another spelling":keys.size()+" / "+entries.size()+"   ·   تبدیلی کے لیے لفظ دبائیں");
   ((BaseAdapter)list.getAdapter()).notifyDataSetChanged();
  }
  private void edit(String old){
   if(saving)return;
   LinearLayout body=column();
-  label(body,"What Bolo heard · جو لکھا گیا");
+  TextView original=label(body,"What Bolo heard · جو لکھا گیا");
   EditText from=field(body,"Original",old==null?search.getText().toString().trim():old);
-  label(body,"Preferred spelling · درست لفظ");
+  Ui.bind(original,from);
+  TextView replacement=label(body,"Preferred spelling · درست لفظ");
   EditText to=field(body,"Replacement",old==null?"":entries.get(old));
-  TextView message=label(body,"");
+  Ui.bind(replacement,to);
+  TextView message=label(body,"");Ui.live(message);
   AlertDialog.Builder b=new AlertDialog.Builder(host).setTitle(old==null?"Add word · نیا لفظ":"Edit word · تبدیلی")
-   .setView(body).setNegativeButton("Cancel",null).setPositiveButton("Save",null);
+   .setView(Ui.scroll(body)).setNegativeButton("Cancel",null).setPositiveButton("Save",null);
   if(old!=null)b.setNeutralButton("Delete",null);
   AlertDialog editor=b.show();
   if(old!=null)editor.getButton(-3).setOnClickListener(v->
@@ -138,7 +150,7 @@ final class DictionaryView {
   if(saving)return;
   saving=true;editor.setCancelable(false);
   for(int id:new int[]{-1,-2,-3})if(editor.getButton(id)!=null)editor.getButton(id).setEnabled(false);
-  message.setText("Saving…");
+  message.setTextColor(Ui.MUTED);message.setText("Saving…");
   store.io.execute(()->{
    try{
     Map<String,String> data=store.change(old,key,value);
@@ -155,7 +167,7 @@ final class DictionaryView {
      if(!active())return;
      editor.setCancelable(true);
      for(int id:new int[]{-1,-2,-3})if(editor.getButton(id)!=null)editor.getButton(id).setEnabled(true);
-     message.setText("Could not save. Check storage and retry.");
+     message.setTextColor(Ui.ERROR);message.setText("Could not save. Check storage and retry.");
     });
    }
   });

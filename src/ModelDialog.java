@@ -32,11 +32,12 @@ final class ModelDialog {
   t.setPadding(0,panel.dp(5),0,panel.dp(4));body.addView(t,-1,-2);return t;
  }
  private void card(ModelPack pack){
-  text(pack.title+"  ·  "+ModelPack.mb(pack.total),18);
+  Ui.heading(text(pack.title+"  ·  "+ModelPack.mb(pack.total),18));
   ProgressBar bar=new ProgressBar(host,null,android.R.attr.progressBarStyleHorizontal);
   body.addView(bar,-1,-2);
-  TextView info=text("",14);
-  LinearLayout row=new LinearLayout(host);body.addView(row,-1,-2);
+  bar.setContentDescription(pack.title+" download progress");
+  TextView info=text("Checking files…",14);
+  LinearLayout row=new Ui.Actions(host);body.addView(row,-1,-2);
   Button action=panel.button(row,"Download",true,()->{
    if(pack.removing)return;
    if(pack.running){pack.pause=true;return;}
@@ -61,17 +62,33 @@ final class ModelDialog {
      });
     }).show();
   });
+  action.setContentDescription("Download "+pack.title);
+  remove.setContentDescription("Remove "+pack.title);
+  action.setEnabled(false);remove.setVisibility(android.view.View.GONE);
   info.post(new Runnable(){
+   String previous="";
    public void run(){
     if(!dialog.isShowing()||host.isDestroyed())return;
     boolean busy=pack.running,ready=pack.ready(dir);
     long bytes=pack.bytes(dir);
     bar.setProgress((int)(100*bytes/pack.total));
+    bar.setVisibility(busy||bytes>0&&!ready?0:8);
     String state=pack.removing?"Removing…":ready?"Ready":pack.status;
-    info.setText(state.isEmpty()?(bytes>0?"Paused":"Not installed"):
-      busy?state+"  "+ModelPack.mb(bytes)+" / "+ModelPack.mb(pack.total):state);
-    action.setText(busy?(pack.pause?"Pausing…":"Pause"):ready?
-     (engines.getCheckedRadioButtonId()==pack.id?"Selected":"Use model"):bytes>0?"Resume":"Download");
+    boolean failed=!busy&&!ready&&(state.contains("failed")||state.startsWith("Free up"));
+    String message=state.isEmpty()?(bytes>0?"Paused":"Not installed"):state;
+    if(busy||!ready&&bytes>0)message+="  "+ModelPack.mb(bytes)+" / "+ModelPack.mb(pack.total);
+    if(!message.contentEquals(info.getText()))info.setText(message);
+    info.setTextColor(failed||state.startsWith("Could not")?Ui.ERROR:Ui.MUTED);
+    if(!previous.equals(state)){
+     if(!previous.isEmpty()&&!state.isEmpty())info.announceForAccessibility(pack.title+" "+state);
+     previous=state;
+    }
+    String caption=failed?"Retry":busy?(pack.pause?"Pausing…":"Pause"):ready?
+     (engines.getCheckedRadioButtonId()==pack.id?"Selected":"Use model"):bytes>0?"Resume":"Download";
+    if(!caption.contentEquals(action.getText())){
+     action.setText(caption);
+     action.setContentDescription(caption+" "+pack.title);
+    }
     action.setEnabled(!pack.removing&&!(busy&&pack.pause));
     remove.setVisibility(!busy&&!pack.removing&&bytes>0?0:8);
     info.postDelayed(this,450);

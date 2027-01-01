@@ -2,6 +2,12 @@
 
 Return to the [project handoff](handoff.md). Use invented test sentences. Never ask for an API key in chat or upload personal audio to Git.
 
+## One APK for both ARM architectures in 1.25
+
+Run `python test/abi.py Bolo-Access-1.25.apk` to validate ELF headers and presence of both JNI symbols. Check the package, certificate and Android minimum. This cannot establish that Android accepted an install or that a native library successfully loaded.
+
+Pending on real devices, test a fresh install and an in-place purple upgrade. Record model number, Android version, supported ABIs if available and exact installer error if blocked. Keep security settings enabled. Confirm the dictionary, history and existing offline downloads remain available. Try phone dictation and each downloaded model on 32-bit and 64-bit ARM. Check a short recording first and monitor memory during longer sessions, especially on 32-bit Android. Confirm a missing model does not trigger an online fallback.
+
 ## Personal storage 1.24
 
 On separate test profiles check a blank installation and an in-place purple upgrade. Seed the older app with a fictional custom rule, an edited default and a deleted default. Check that edits survive, deleted words stay absent and only old exact matches appear under Previous words. Test restore after adding a conflicting key and test archive deletion separately. Restart each time. Verify History starts off, then opt in, dictate twice without clearing, and confirm separate entries. Check the bubble, comparison exclusion, 50-entry limit, disabling, clearing and dictionary persistence. These phone checks are pending.

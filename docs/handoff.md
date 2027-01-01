@@ -6,6 +6,20 @@ Start with the [English](../README.md) or [Urdu](../README.ur.md) user guide. Fo
 
 The maintainer explicitly wants Bolo public. Keep the existing MIT license for original work, bundle attribution with APKs, and review each new dependency separately. Maintain [privacy information](../PRIVACY.md), [both signing fingerprints](../SECURITY.md) and build instructions. Keep user credentials and fixtures outside the public tree. Never upload the parent workspace.
 
+## Bolo 1.25 interface and delivery
+
+The maintainer resumed publishing and requested [v1.25](https://github.com/RazaOlakh/bolo-urdu/releases/tag/v1.25) via the verified GitHub release workflow. The 1.25 signed build includes both architectures and the native UI update. See [the review and device checklist](native-design.md) and [APK fingerprint](purple-release.md). The old screenshots show an earlier layout.
+
+Keep Android Java Views and the purple identity. Use mobile-first design, design-system, accessibility-review and interface-critique guidance. The shared Ui and LayoutRules classes handle adaptive button rows, gutters, contrast and focus. Panel groups the manual microphone and draft, keeps Cancel available before Stop and restores the earlier draft. Main groups the keyboard bubble, voice and library controls. HistoryView, DictionaryView and ModelDialog show load status and recovery actions. No extra UI libraries.
+
+Local compile, desktop layout policy checks at six widths and three densities, eight contrast pairs, SQLite, model pack and Java regressions, signing and ABI checks passed. No rendered device test, TalkBack audit or A14 installation yet. Verify those before claiming compatibility.
+
+## 1.25 single ARM APK
+
+A Galaxy A14 user reported a generic install failure with 1.24. No exact package manager error or OS ABI has been collected. The user explicitly wants one full app. Never split off a Lite edition. Preserve the package ID, signing certificate, dictionary, optional history and on-demand model downloads. The old build shipped only ARM64. The new build includes both ARM64 and ARMv7 NEON and compresses native libraries for extraction by Android. The installer chooses one ABI.
+
+See [native preparation](../prepare-tiny.ps1), [packaging](../build.ps1), [ABI tests](../test/abi.py) and [device plan](dictation-tests.md). Use a complete NDK r27d including ARM compiler runtime and libunwind. Rust 1.101 warns about the explicit NEON target feature, which the pinned ARMv7 inline assembly requires. Revisit this flag on compiler upgrades. Desktop Java and SQLite tests passed. The signed 19.8 MB APK passed both ABI checks with the purple certificate. No physical Galaxy install or 32-bit speech test yet. Do not assume an architecture mismatch or change phone security settings.
+
 ## 1.24 personal storage
 
 The maintainer wants no shared starter dictionary or personal history in releases. [Lexicon](../src/Lexicon.java) schema 2 starts empty. Legacy preferences and v1 SQLite upgrades separate exact matches via [OldDefaults](../src/OldDefaults.java) fingerprints. Old versions did not record provenance. An identical manually entered pair also moves to the local archive, so offer Restore or Delete in DictionaryView. Restore skips collisions. Remove the obsolete list preference only after successful opening. No bundled brand list in Mix or Groq. Keep real user data out of fixtures and builds.

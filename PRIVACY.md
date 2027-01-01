@@ -1,4 +1,4 @@
-# Bolo 1.24 data guide
+# Bolo 1.25 data guide
 
 Optional model downloads contact GitHub and its file hosting service. The request identifies the model and exposes normal network information such as the IP address. No speech or Groq key is needed for this download. Model files stay in private app storage. Use **Offline models → Remove** to delete downloaded or partial files.
 

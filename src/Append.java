@@ -15,7 +15,7 @@ public final class Append extends Activity {
   }
   String prefix=original.toString();
   panel=new Panel(this,null);
-  panel.setPadding(24,160,24,80);
+  panel.setPadding(0,0,0,0);
   panel.line("Append after selection",20,0xff61e2c7);
   panel.line("منتخب لفظ برقرار رہے گا۔ صرف نئی آواز منتخب کردہ سروس کو جائے گی۔",16,0xffffffff);
   panel.accept.setText("Append");
@@ -26,7 +26,7 @@ public final class Append extends Activity {
    finish();
   });
   panel.button(panel.row(),"Cancel",false,this::finish);
-  ScrollView scroll=new ScrollView(this);scroll.addView(panel);setContentView(scroll);
+  setContentView(Ui.page(panel));
  }
  @Override protected void onPause(){if(panel!=null)panel.end();super.onPause();}
 }

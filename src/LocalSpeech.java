@@ -112,7 +112,12 @@ final class LocalSpeech {
    if(tiny||cloud!=null){
     mic.release();mic=null;
     if(!stop&&!cancel){
-     panel.post(()->{if(!stop&&!cancel)android.widget.Toast.makeText(panel.c,"10 min limit · Tap Stop to transcribe",1).show();});
+     panel.post(()->{
+      if(stop||cancel||id!=panel.generation)return;
+      String limit="10 min limit · Tap Stop to transcribe";
+      panel.label.setText(limit);
+      if(panel.sink!=null)android.widget.Toast.makeText(panel.c,limit,1).show();
+     });
      while(!stop&&!cancel)android.os.SystemClock.sleep(100);
     }
     if(!cancel){

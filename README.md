@@ -4,7 +4,13 @@
 
 [Data and privacy](PRIVACY.md) · [Verify the signer](SECURITY.md) · [Build or contribute](CONTRIBUTING.md)
 
-## New in 1.24
+## New in 1.25
+
+Tap **Mic** to record on the main screen. **Cancel** discards the current take before you tap **Stop** and restores your previous draft. Use **Read full text** to review longer dictations. Bubble settings, voice choices and tools have separate headings. Buttons stack when labels need more room.
+
+One full APK supports both 32-bit ARMv7 with NEON and 64-bit ARM. Android selects the matching libraries during installation. The download is smaller because the native libraries are compressed. Allow extra space for installation. Both offline engines remain available. Galaxy A14 installation and 32-bit dictation still need device confirmation.
+
+## Personal dictionary and history
 
 A new installation starts with an **empty dictionary**. Open **Dictionary → + Add word** to save your own spelling pairs on this device. When updating, keep the old app installed. Custom entries stay active. Exact matches to the previous built-in list are stored separately on that phone. Use **Dictionary → Previous words → Restore** to bring them back without replacing your edits, or **Delete archive** to discard them.
 
@@ -12,19 +18,19 @@ A new installation starts with an **empty dictionary**. Open **Dictionary → + 
 
 ## Models and upgrades
 
-The APK is **27.5 MB**. Use **Phone speech service** or **Groq** without downloading any Bolo models. For local dictation, open **Offline models** and choose **Download** for TinyASR (45.1 MB) or Whisper Small (375.5 MB). Prefer Wi-Fi. Wait for **Ready**, then tap **Use model** or close if already selected. Pause, Resume and Remove are in the same screen. If Android stops the app, reopen it and resume. A server may restart an interrupted file.
+The APK is **19.8 MB**. Use **Phone speech service** or **Groq** without downloading any Bolo models. For local dictation, open **Offline models** and choose **Download** for TinyASR (45.1 MB) or Whisper Small (375.5 MB). Prefer Wi-Fi. Wait for **Ready**, then tap **Use model** or close if already selected. Pause, Resume and Remove are in the same screen. If Android stops the app, reopen it and resume. A server may restart an interrupted file.
 
-Update purple 1.20–1.23 in place. Earlier bundled models disappear with the old APK. Download only the ones you want. Bolo keeps your selected engine and will prompt for missing weights before recording. Comparison also needs TinyASR. Your existing spelling rules are imported into a local SQLite dictionary. Search in either language and tap a result to edit it. Open **Voice** to choose **TinyASR · Urdu · Offline**. Tap **Mic**, speak, then tap **Stop**. The bubble uses the same engine. The screenshots below show the earlier layout.
+Update purple 1.20–1.24 in place. Earlier bundled models disappear with the old APK. Download only the ones you want. Bolo keeps your selected engine and will prompt for missing weights before recording. Comparison also needs TinyASR. Your existing spelling rules are imported into a local SQLite dictionary. Search in either language and tap a result to edit it. Open **Voice** to choose **TinyASR · Urdu · Offline**. Tap **Mic**, speak, then tap **Stop**. The bubble uses the same engine. The screenshots below show the earlier layout.
 
 To try mixed speech, set your Groq key under **Voice**. Open **Compare & test → Record once**, confirm **Record**, speak a sentence and tap **Stop**. Try “آج کی meeting صبح 10 بجے ہے۔” Check spelling, missing words and digits. Bolo sends this one recording to Groq even if you normally use offline dictation. It shows both transcripts before correction and dictionary substitutions. The Groq prompt does not include your spelling list. Try unfamiliar names too. Reopen **Last result** within 5 minutes.
 
-> **Purple Bolo 1.24** installs alongside [green Bolo 1.19](https://github.com/RazaOlakh/bolo-urdu/releases/tag/v1.19). Your settings, dictionary and API key stay in the original app. Enable only one bubble at a time. If Advanced Protection blocks direct typing, keep it on and tap Paste on your keyboard.
+> **Purple Bolo 1.25** installs alongside [green Bolo 1.19](https://github.com/RazaOlakh/bolo-urdu/releases/tag/v1.19). Your settings, dictionary and API key stay in the original app. Enable only one bubble at a time. If Advanced Protection blocks direct typing, keep it on and tap Paste on your keyboard.
 
 **Speak in Urdu, keep English names in English, and use the keyboard you already know.** Bolo turns speech into text you can paste into messages, notes and other apps. After downloading a model, you can dictate offline without signing in.
 
 **[Download the Android app](https://github.com/RazaOlakh/bolo-urdu/releases/latest)** · **[اردو میں مکمل رہنمائی](README.ur.md)** · [Report a problem](https://github.com/RazaOlakh/bolo-urdu/issues) · [Build from source](CONTRIBUTING.md)
 
-Android 10 or newer · 64-bit ARM phones · 27.5 MB plus optional models · [MIT license](LICENSE)
+Android 10 or newer · ARMv7 NEON and ARM64 phones · 19.8 MB plus optional models · [MIT license](LICENSE)
 
 > آج میں نے Carrefour اور Amazon پر Samsung Galaxy کی قیمت چیک کی ہے۔
 
@@ -45,7 +51,7 @@ Tap any image to enlarge it. The outer screenshots show Bolo’s controls and a 
 ## Install on your phone
 
 1. Open the **[latest release](https://github.com/RazaOlakh/bolo-urdu/releases/latest)** on your Android phone. Scroll down to **Assets** and expand it if needed.
-2. Tap the file ending in **.apk**. For version 1.24, choose **Bolo-Access-1.24.apk**. The ZIP and TAR files contain code for developers.
+2. Tap the file ending in **.apk**. For version 1.25, choose **Bolo-Access-1.25.apk**. The ZIP and TAR files contain code for developers.
 3. Wait for the download to finish. Open **My Files → Downloads** or your browser’s downloads and tap the APK. [Optional file check](#verify-a-download).
 4. If Android asks whether this browser or file manager may install apps, review the source first. If you allow it, turn that permission back off after installation. Keep your phone’s security protections enabled. If installation is blocked by policy, stop there.
 5. Tap **Install**, then **Open**. For an update, install the new APK over the existing app to preserve settings.
@@ -94,7 +100,7 @@ The key is encrypted on the phone using Android Keystore. Clear the key from key
 
 ### Teach Bolo a spelling
 
-Open **📁 Dictionary** and search for the word Bolo wrote or the spelling you want. Tap a result to edit it. To remove an entry, tap **Delete** and confirm. For a new spelling, tap **+ Add word**. Enter the two parts separately without an equals sign.
+Open **Dictionary** and search for the word Bolo wrote or the spelling you want. Tap a result to edit it. To remove an entry, tap **Delete** and confirm. For a new spelling, tap **+ Add word**. Enter the two parts separately without an equals sign.
 
 | What Bolo heard | Preferred spelling |
 | --- | --- |
@@ -112,14 +118,14 @@ Tap **Save** and try the phrase again. Use specific phrases to avoid changing un
 | The first word is missing | Wait for the ready message before you speak. Finish the last word before tapping **Stop**. |
 | A word changed during correction | Within 5 minutes, tap **Compare & test → Last result** after a Groq recording. Compare Whisper, AI, local rules and the final draft. Tap **Clear** in that dialog to discard the comparison. |
 | The internet is down or the key fails | Choose a previously downloaded offline model. The two Groq test buttons are optional and send sample text to Groq. |
-| Android says the package cannot be installed | Check Android version, ARM64 support and free space. A build signed by someone else cannot update the official app. Avoid uninstalling if you need your saved settings. |
+| Android says the package cannot be installed | Check Android version, ARM support, free space and the exact installer message. Keep security protections enabled. A build signed by someone else cannot update the official app. Avoid uninstalling if you need your saved settings. |
 
 ## Verify a download
 
-Each [release](https://github.com/RazaOlakh/bolo-urdu/releases) includes **SHA256SUMS.txt**. It lists a fingerprint for each APK. On Windows, open PowerShell in the download folder and run this command for version 1.24.
+Each [release](https://github.com/RazaOlakh/bolo-urdu/releases) includes **SHA256SUMS.txt**. It lists a fingerprint for each APK. On Windows, open PowerShell in the download folder and run this command for version 1.25.
 
 ```powershell
-Get-FileHash .\Bolo-Access-1.24.apk -Algorithm SHA256
+Get-FileHash .\Bolo-Access-1.25.apk -Algorithm SHA256
 ```
 
 Compare every character of the hash with the line for that file. Uppercase and lowercase are equivalent. If they differ, discard the download.

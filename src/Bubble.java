@@ -90,6 +90,9 @@ public class Bubble extends Service {
    if(ready&&!wasReady&&panel.prefs.getBoolean("readyFeedback",false))
     performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
    wasReady=ready;
+   if(isEnabled()!=(visible&&panel.mic.isEnabled()))setEnabled(visible&&panel.mic.isEnabled());
+   int importance=visible?IMPORTANT_FOR_ACCESSIBILITY_YES:IMPORTANT_FOR_ACCESSIBILITY_NO;
+   if(getImportantForAccessibility()!=importance)setImportantForAccessibility(importance);
    if(!panel.busy)target=null;
    String title=!panel.busy?"Start dictation":!panel.mic.isEnabled()?"Finishing":
      ready?"Recording. Tap to stop":"Starting microphone. Tap to stop";
@@ -117,11 +120,11 @@ public class Bubble extends Service {
    ink.setStrokeCap(Paint.Cap.ROUND);ink.setStrokeWidth(2.7f);
    for(int i=0;i<6;i++){
     float x=24+(i-2.5f)*4.6f;
-    float h=recording?6.5f+4.5f*(float)Math.sin(SystemClock.uptimeMillis()*.009+i*1.35):heights[i]/29.5f;
+    float h=recording&&android.animation.ValueAnimator.areAnimatorsEnabled()?6.5f+4.5f*(float)Math.sin(SystemClock.uptimeMillis()*.009+i*1.35):heights[i]/29.5f;
     ink.setColor(recording?(i%2==0?0xffff687d:0xffff996e):colors[i]);
     c.drawLine(x,24-h,x,24+h,ink);
    }
-   if(recording)postInvalidateDelayed(40);
+   if(recording&&android.animation.ValueAnimator.areAnimatorsEnabled())postInvalidateDelayed(40);
   }
   public boolean onTouchEvent(MotionEvent e){
    float dx=e.getRawX()-x,dy=e.getRawY()-y;

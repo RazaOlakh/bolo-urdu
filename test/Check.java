@@ -2,6 +2,17 @@ package app.bolo.urdumix;
 class Check {
  static void check(String a,String b){String c=Mix.clean(a,"");if(!c.equals(b)) throw new AssertionError(c);}
  public static void main(String[] args){
+ for(int width:new int[]{320,360,411,600,840,1200}){
+  for(float density:new float[]{1f,2.625f,3f}){
+   int px=Math.round(width*density);
+   int room=px-2*LayoutRules.gutter(px,density);
+   if(room>Math.round(680*density)||room<Math.round(288*density))throw new AssertionError("page bounds");
+  }
+ }
+ if(!LayoutRules.stack(272,112,3)||LayoutRules.stack(336,112,3)||
+    LayoutRules.stack(272,70,3)||LayoutRules.stack(272,350,1)||
+    !LayoutRules.stack(296,166,2))throw new AssertionError("action layout");
+ System.out.println("Page widths, density and action wrapping passed");
  String legacy=" کارفور = old\r\ninvalid\n=skip\nکارفور=Carrefour\nخالی=\nقیمت=2=2";
  java.util.Map<String,String> parsed=Mix.parse(legacy);
  if(parsed.size()!=3||!"Carrefour".equals(parsed.get("کارفور"))||!"".equals(parsed.get("خالی"))||

@@ -23,7 +23,7 @@ class Panel extends LinearLayout {
  long started;
  int failures;
  static long now(){return SystemClock.elapsedRealtime();}
- String draft="";
+ String draft="",beforeRecording="";
  int generation;
  interface Sink {boolean put(String value);}
  final Sink sink;
@@ -35,48 +35,94 @@ class Panel extends LinearLayout {
   TextView v=new TextView(c);v.setText(text);v.setTextColor(color);v.setTextSize(size);v.setGravity(Gravity.CENTER);v.setPadding(0,dp(3),0,dp(3));addView(v);return v;
  }
  LinearLayout row(){
-  LinearLayout v=new LinearLayout(c);v.setGravity(Gravity.CENTER);addView(v,-1,-2);return v;
+  LinearLayout v=new Ui.Actions(c);addView(v,-1,-2);return v;
  }
  Button button(LinearLayout row,String name,boolean primary,Runnable action){
-  Button b=new Button(c);b.setText(name);b.setAllCaps(false);b.setTextSize(15);b.setPadding(dp(3),0,dp(3),0);
-  b.setTextColor(primary?0xff09202c:0xffe6f4fa);b.setBackground(bg(primary?0xffc7b5ff:0xff363149,dp(16)));
-  b.setMinHeight(dp(49));b.setSingleLine(false);
-  LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1);lp.setMargins(dp(3),dp(4),dp(3),dp(4));row.addView(b,lp);
+  Button b=new Button(c);b.setText(name);Ui.style(b,primary);
+  LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1);
+  lp.setMargins(dp(3),dp(4),dp(3),dp(4));row.addView(b,lp);
   b.setOnClickListener(v->action.run());return b;
  }
+ final Button clear,expand;
+ final ProgressBar progress;
  Panel(Context context,Sink output){
   super(context);c=context;sink=output;prefs=c.getSharedPreferences("words",0);Lexicon.get(c);
-  setBackgroundColor(0xff141320);setPadding(dp(10),dp(6),dp(10),dp(8));setOrientation(VERTICAL);
-  label=line("BOLO   /   اردو + English",14,0xffcabbff);
-  preview=line("مائیک دبائیں اور اردو میں بولیں",18,0xfff3f6fa);
-  preview.setMinHeight(dp(60));preview.setMaxLines(3);preview.setMovementMethod(new android.text.method.ScrollingMovementMethod());
+  setBackgroundColor(Ui.BASE);setOrientation(VERTICAL);
+  LinearLayout card=new LinearLayout(c);
+  card.setOrientation(VERTICAL);card.setBackground(bg(Ui.CARD,dp(24)));
+  card.setPadding(dp(12),dp(12),dp(12),dp(12));addView(card,-1,-2);
+  label=line("Urdu + English",14,Ui.ACCENT);Ui.live(label);
+  preview=line("",19,Ui.TITLE);
+  preview.setHintTextColor(Ui.MUTED);
+  preview.setPadding(dp(6),dp(8),dp(6),dp(8));
+  preview.setMinHeight(dp(88));preview.setMaxLines(4);
+  preview.setTextDirection(TEXT_DIRECTION_FIRST_STRONG);
+  expand=button(row(),"Read full text · مکمل متن",false,()->{
+   if(c instanceof android.app.Activity&&!busy&&!draft.isEmpty())
+    new android.app.AlertDialog.Builder(c).setTitle("Dictation").setMessage(draft).setPositiveButton("Close",null).show();
+  });
+  progress=new ProgressBar(c,null,android.R.attr.progressBarStyleHorizontal);
+  progress.setIndeterminate(true);
+  progress.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+  addView(progress,-1,dp(6));
   LinearLayout controls=row();
-  button(controls,"Clear",false,()->reset());
-  mic=button(controls,"Mic",true,()->listen());
+  clear=button(controls,"Clear",false,this::clearOrCancel);
+  mic=button(controls,"Mic",true,this::listen);
   accept=button(controls,output==null?"Copy":"Insert",false,()->{
    if(busy||draft.isEmpty())return;
    if(sink!=null){
-    if(sink.put(draft))reset();else label.setText("متن درج نہیں ہوا");
+    if(sink.put(draft))reset();else problem("متن درج نہیں ہوا");
    } else {
     c.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Bolo",draft));
     label.setText("کاپی ہو گیا");
    }
   });
-  accept.setEnabled(false);
+  while(getChildCount()>1){
+   View child=getChildAt(1);removeViewAt(1);card.addView(child,-1,-2);
+  }
+  idle();
  }
+ void clearOrCancel(){
+  if(!busy){reset();return;}
+  if(!mic.isEnabled())return;
+  draft=beforeRecording;recordHistory=false;end();
+  preview.setText(draft);label.setText("Recording cancelled · ریکارڈنگ منسوخ");
+ }
+ void idle(){
+  beforeRecording="";clear.setText("Clear");
+  mic.setText("Mic");mic.setContentDescription("Mic, start dictation");mic.setEnabled(true);
+  preview.setHint("Tap Mic to start\nبولنے کے لیے مائیک دبائیں");
+  progress.setVisibility(GONE);label.setTextColor(Ui.ACCENT);
+  updateDraft();
+ }
+ void updateDraft(){
+  boolean hasText=!draft.isEmpty();
+  accept.setEnabled(hasText&&!busy);clear.setEnabled(busy?mic.isEnabled():hasText);
+  expand.setVisibility(hasText&&!busy&&c instanceof android.app.Activity?VISIBLE:GONE);
+  preview.setGravity((hasText?Gravity.START:Gravity.CENTER_HORIZONTAL)|Gravity.CENTER_VERTICAL);
+  if(!hasText)preview.scrollTo(0,0);
+ }
+ void recording(){
+  beforeRecording=draft;clear.setText("Cancel");
+  busy=true;mic.setText("Stop");mic.setContentDescription("Stop dictation");
+  preview.setHint("");label.setTextColor(Ui.ACCENT);
+  progress.setVisibility(VISIBLE);updateDraft();
+  if(c instanceof android.app.Activity)mic.post(()->{if(busy)mic.requestRectangleOnScreen(new android.graphics.Rect(0,0,mic.getWidth(),mic.getHeight()),false);});
+ }
+ void problem(String text){label.setTextColor(Ui.ERROR);label.setText(text);}
  void end(){
   if(local!=null){local.cancel();local=null;}
   generation++;busy=false;phoneReady=false;
   if(recognizer!=null){recognizer.destroy();recognizer=null;}
-  mic.setText("Mic");mic.setEnabled(true);accept.setEnabled(!draft.isEmpty());
+  idle();
  }
- void reset(){draft="";end();label.setText("BOLO   /   اردو + English");preview.setText("مائیک دبائیں اور اردو میں بولیں");}
+ void reset(){draft="";end();label.setText("Urdu + English");preview.setText("");}
  void show(String raw){
   draft=Mix.clean(raw,Lexicon.get(c).rules());preview.setText(draft);preview.scrollTo(0,0);
-  label.setText("متن چیک کریں");accept.setEnabled(!draft.isEmpty());
+  label.setText("متن چیک کریں");updateDraft();
  }
  void error(int code){
-  end();preview.setText(draft);
+  end();label.setTextColor(Ui.ERROR);preview.setText(draft);
   if(code>=101&&code<=106){
    label.setText(new String[]{"Check your Groq API key and access","Groq limit reached · Try later",
     "No clear Urdu or English detected","Groq request failed","Check your internet connection","Microphone unavailable"}[code-101]);return;
@@ -90,8 +136,8 @@ class Panel extends LinearLayout {
   preview.post(()->{if(preview.getLayout()!=null)preview.scrollTo(0,Math.max(0,preview.getLayout().getHeight()-preview.getHeight()+preview.getTotalPaddingTop()+preview.getTotalPaddingBottom()));});
  }
  void finishText(){
-  session.stop();end();displayDraft();accept.setEnabled(!draft.isEmpty());
-  if(draft.isEmpty()){label.setText("متن نہیں ملا، دوبارہ بولیں");return;}
+  session.stop();end();displayDraft();updateDraft();
+  if(draft.isEmpty()){problem("No speech detected · دوبارہ بولیں");return;}
   if(recordHistory){
    recordHistory=false;
    Lexicon store=Lexicon.get(c);
@@ -103,7 +149,7 @@ class Panel extends LinearLayout {
  }
  void stopNow(){
   if(!session.active())return;
-  session.stop();mic.setEnabled(false);label.setText("آخری الفاظ …");
+  session.stop();clear.setEnabled(false);mic.setEnabled(false);mic.setContentDescription("Finishing dictation");label.setText("آخری الفاظ …");
   if(local!=null){if(local.tiny)label.setText("TinyASR …");else if(local.cloud!=null)label.setText("Groq · Transcribing…");local.stop=true;return;}
   if(recognizer==null){finishText();return;}
   int id=generation;
@@ -126,11 +172,11 @@ class Panel extends LinearLayout {
   boolean online=compare||prefs.getBoolean("groq",false);
   boolean tiny=compare||(!online&&prefs.getBoolean("tiny",false));
   if(tiny||online||prefs.getBoolean("local",false)){
-   recordHistory=!compare&&Lexicon.get(c).tracking();session=new Dictation(draft);busy=true;mic.setText("Stop");accept.setEnabled(false);
+   recordHistory=!compare&&Lexicon.get(c).tracking();session=new Dictation(draft);recording();
    label.setText("مائیک تیار ہو رہا ہے …");local=new LocalSpeech(this,++generation,online,tiny,compare);local.start();return;
   }
-  if(!SpeechRecognizer.isRecognitionAvailable(c)){label.setText("فون کی Speech service دستیاب نہیں");return;}
-  recordHistory=!compare&&Lexicon.get(c).tracking();session=new Dictation(draft);failures=0;busy=true;mic.setText("Stop");accept.setEnabled(false);
+  if(!SpeechRecognizer.isRecognitionAvailable(c)){problem("Speech service unavailable. Choose another option under Voice.");return;}
+  recordHistory=!compare&&Lexicon.get(c).tracking();session=new Dictation(draft);failures=0;recording();
   startPart();
  }
  void complete(String result,int code){

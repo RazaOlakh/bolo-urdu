@@ -4,6 +4,7 @@ Read [project context](handoff.md) and [build prerequisites](../CONTRIBUTING.md)
 
 ## Signed builds
 
+- Purple 1.25, version code 26, 19,801,987 bytes. Release APK SHA-256 `57a4adbfbaa3e64a7427ca237756005d6d718e8ca7da4adde5765626b5209650`. Verified five native libraries per ABI and the previous purple signer.
 - Purple 1.24, version code 25, 27,538,917 bytes. Local SHA-256 `cbd0ed2a1e92e70dbfa9ecf653f2acddb682728d15220b1d34809ed4e791f29a`.
 - Purple 1.23, version code 24, 27,538,920 bytes. Local SHA-256 `0326a595691b858a424778da149484966ac41dbb959bd500c3faabdb3fdc6513`. Rebuild JNI with prepare-tiny.ps1 for the runFile entry point. The separate models-v1 release contains five unchanged data files, licenses and SHA256SUMS.txt. Never overwrite those assets. For new model revisions publish a separate versioned data release with latest disabled, bump both the URL and local storage version and refresh the digest checks in CI.
 
@@ -17,8 +18,8 @@ Read [project context](handoff.md) and [build prerequisites](../CONTRIBUTING.md)
 ## Prepare and test
 
 1. Check `git status -sb`, `git remote -v`, `gh auth status` and the latest published tag. Confirm the intended repo and branch. Keep unrelated work untouched. Avoid staging the parent workspace.
-2. Increment versionName and versionCode in [AndroidManifest.xml](../AndroidManifest.xml). Update both hard-coded purple labels in [build.ps1](../build.ps1) and the purple version condition in [release.yml](../.github/workflows/release.yml). At 1.23 only versions 1.20 through 1.23 select the purple certificate. A future version will take the green branch unless updated. Refresh both guides and the handoff.
-3. The signer refuses to overwrite an existing APK. Before rebuilding the same unpublished version, verify the previous hash and archive the previous local build outside the repo. Stage BoloKit as described in CONTRIBUTING. [prepare-tiny.ps1](../prepare-tiny.ps1) verifies pinned sources, builds a Rust static library for aarch64-linux-android and links the JNI bridge with NDK clang. On the original machine Rust was installed under BoloKit/tiny with separate cargo and rustup homes. If needed, use these session-local settings.
+2. Increment versionName and versionCode in [AndroidManifest.xml](../AndroidManifest.xml). Update both hard-coded purple labels in [build.ps1](../build.ps1) and the purple version condition in [release.yml](../.github/workflows/release.yml). At 1.25 only versions 1.20 through 1.25 select the purple certificate. A future version will take the green branch unless updated. Refresh both guides and the handoff.
+3. The signer refuses to overwrite an existing APK. Before rebuilding the same unpublished version, verify the previous hash and archive the previous local build outside the repo. Stage BoloKit as described in CONTRIBUTING. [prepare-tiny.ps1](../prepare-tiny.ps1) verifies pinned sources, builds Rust static libraries for aarch64-linux-android and armv7-linux-androideabi with NEON and links the JNI bridge with NDK clang. On the original machine Rust was installed under BoloKit/tiny with separate cargo and rustup homes. If needed, use these session-local settings.
 
 ```powershell
 $kit = Join-Path $HOME 'AppData/Local/Temp/BoloKit'
@@ -27,11 +28,12 @@ if (Test-Path "$kit/tiny/cargo/bin/cargo.exe") {
     $env:RUSTUP_HOME = "$kit/tiny/rustup"
     $env:Path = "$env:CARGO_HOME/bin;$env:Path"
 }
+rustup target add aarch64-linux-android armv7-linux-androideabi
 ./prepare-tiny.ps1
 ./build.ps1 -Access
 ```
 
-4. Review the build tests and signing output. Check version, application ID, ARM64 library, models and licenses. Follow [device checks](dictation-tests.md) and document untested cases. Do not silently disable phone security. Keep development builds and test signers off production installations.
+4. Review the build tests and signing output. Check version, application ID, both ARM library sets, models and licenses. Follow [device checks](dictation-tests.md) and document untested cases. Do not silently disable phone security. Keep development builds and test signers off production installations.
 5. Review the diff, stage intended paths explicitly and run `git diff --cached --check`. The ignore file uses an allowlist. Check that new required files are tracked. Keep APKs, keys and local fixtures out of Git. Commit on main.
 
 ## Publish from a clean tree
