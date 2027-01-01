@@ -2,6 +2,10 @@
 
 Return to the [project handoff](handoff.md). Use invented test sentences. Never ask for an API key in chat or upload personal audio to Git.
 
+## Samsung phone report for 1.23
+
+The user reported that direct insertion worked while Advanced Protection was temporarily paused, after Android allowed restricted settings for Bolo and the Direct typing service was enabled. With protection back on, the next dictation required a manual paste. This is a functional result on one phone. The service switch and editor connection were not inspected after protection resumed. Do not assume the permission was permanently revoked. The model download and airplane-mode tests remain separate.
+
 ## Download checks for 1.23
 
 Compile src/ModelPack.java and test/PackCheck.java with Java 17 and run app.bolo.urdumix.PackCheck. The deterministic checks cover truncated, oversized and incorrect content, resume, ignored ranges, pause and removal. Passing the optional argument live downloads all five assets (about 421 MB) to a temporary directory, verifies each against the pinned digest and clears them. Both desktop runs passed. An incomplete local JDK lacked extnet, so the live test used the complete JDK.

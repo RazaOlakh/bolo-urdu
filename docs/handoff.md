@@ -31,7 +31,7 @@ A small draggable voice bubble for everyday dictation in Pakistani Urdu across m
 
 | Question | Decision and evidence |
 | --- | --- |
-| Can the bubble write at the cursor? | Desired when permitted. On the tested Samsung phone, Advanced Protection blocked both Bolo accessibility entries, including 1.20. The successful user test involved tapping the clipboard suggestion. Direct insertion remains unverified there. |
+| Can the bubble write at the cursor? | On Samsung with purple 1.23 the user confirmed direct insertion while Advanced Protection was paused. After re-enabling protection the next dictation required Paste. Keep protection on and retain clipboard fallback. See the [device test](dictation-tests.md). |
 | Should we replace the keyboard? | No. The user rejected a Bolo Voice input method after concerns about Google Voice Typing. Keep the standard keyboard. The selection-based Append action requires extra steps. The user prefers Paste when direct typing is blocked. |
 | Does overlay permission grant insertion? | It only enables displaying the bubble. Keep the explicit consent flow. The Android System overlay notice and Bolo’s foreground service notification are separate. Avoid promising either will disappear. |
 | Is the app an approved accessibility tool? | The audience is general Urdu and English dictation. No approval or confirmed exemption is recorded. A support inquiry was requested. Check for an actual response before relying on one. See the [accessibility review](accessibility-review.md). |
@@ -55,7 +55,7 @@ All Java links refer to the shared source package. The purple build rewrites the
 
 ## Next session
 
-1. Confirm which purple build is installed. Physical phone testing of 1.23 remains pending. Keep Advanced Protection and Auto Blocker enabled. A release upload does not install an app.
+1. Purple 1.23 was installed and the bubble tested. Keep Advanced Protection and Auto Blocker enabled. If diagnosing further, check the service state with protection on. Do not repeat the permission setup by default.
 2. Check dictionary persistence, bubble behaviour and offline output, then run [the same-recording comparison](dictation-tests.md). Check English names outside the prompt before recommending a default.
 3. Investigate remaining word losses at the stage where they occur. Keep the fallback until a supported insertion path is demonstrated on a protected device. No silent send or secret collection.
 4. Record the device result, version and remaining questions here. Keep personal samples local. Follow [delivery instructions](../AGENTS.md).
