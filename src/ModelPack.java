@@ -8,10 +8,10 @@ import java.util.Locale;
 // Weight files only. Native libraries remain in the signed APK.
 final class ModelPack {
  static final String BASE="https://github.com/RazaOlakh/bolo-urdu/releases/download/models-v1/";
- static final ModelPack TINY=new ModelPack("TinyASR",104,
+ static final ModelPack TINY=new ModelPack("TinyASR",104,32,BASE,
   new Part("hi-mr-ur.tzf",42916681,"8b936c34c4aa1857425c016e5e304db87419129d3509835fd539ade5ddd4a133"),
   new Part("silero_vad.onnx",2204103,"f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31"));
- static final ModelPack SMALL=new ModelPack("Whisper Small",102,
+ static final ModelPack SMALL=new ModelPack("Whisper Small",102,116,BASE,
   new Part("small-encoder.int8.onnx",112442483,"4cbe7b22fa9026b843b60a68640c747de05bafb1a11b57edc0e66c232d9f33a9"),
   new Part("small-decoder.int8.onnx",262226114,"acad50b5c782696e91b55914cc5ab4f756f1532f76e22aa6fc615f39fb69a8ee"),
   new Part("small-tokens.txt",816730,"b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126"));
@@ -20,13 +20,16 @@ final class ModelPack {
   final long length;
   Part(String name,long length,String sha){this.name=name;this.length=length;this.sha=sha;}
  }
- final String title;
- final int id;
+ final String title,source;
+ final int id,edits;
+ String errorRate(){return edits<0?"Not tested":String.format(Locale.ROOT,"%.1f%%",100.0*edits/284);}
+ boolean large(){return total>=900000000L;}
  final Part[] parts;
  final long total;
  volatile boolean running,pause,removing;
  volatile String status="";
- ModelPack(String title,int id,Part... parts){
+ ModelPack(String title,int id,int edits,String source,Part... parts){
+  this.edits=edits;this.source=source;
   this.title=title;this.id=id;this.parts=parts;
   long n=0;for(Part p:parts)n+=p.length;total=n;
  }
@@ -51,7 +54,7 @@ final class ModelPack {
     if(dir.getUsableSpace()<total-bytes(dir)+5000000L){status="Free up storage and retry";return;}
     for(Part p:parts){
      if(pause)break;
-     fetch(dir,p,new URL(BASE+p.name));
+     fetch(dir,p,new URL(source+p.name));
     }
     status=ready(dir)?"": "Paused";
    }catch(IOException|RuntimeException e){status=pause?"Paused":"Download failed · Retry";}

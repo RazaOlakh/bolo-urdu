@@ -8,7 +8,14 @@ import java.util.concurrent.*;
 final class LocalSpeech {
  static final int RATE=16000;
  static final ExecutorService worker=Executors.newSingleThreadExecutor();
+ final ModelPack pack;
  static OfflineRecognizer model;
+ static ModelPack loaded;
+ // Only the serial decoder worker may access the native recognizer.
+ static void unload(){
+  if(model!=null){model.release();model=null;}
+  loaded=null;
+ }
  volatile boolean stop,cancel;
  final Panel panel;
  final int id;
@@ -18,7 +25,7 @@ final class LocalSpeech {
  final long tap=Panel.now();
  volatile boolean ready;
  long latency;
- LocalSpeech(Panel p,int token,boolean online,boolean tiny,boolean compare){this.tiny=tiny;this.compare=compare;panel=p;id=token;dir=ModelDialog.folder(p.c);correct=online&&p.prefs.getBoolean("polish",false);cloud=online?new Groq():null;}
+ LocalSpeech(Panel p,int token,boolean online,ModelPack pack,boolean compare){this.pack=pack;this.tiny=pack==ModelPack.TINY;this.compare=compare;panel=p;id=token;dir=ModelDialog.folder(p.c);correct=online&&p.prefs.getBoolean("polish",false);cloud=online?new Groq():null;}
  void cancel(){cancel=true;if(cloud!=null)cloud.cancel();}
  void start(){new Thread(this::capture,"BoloAudio").start();}
  void fail(){
@@ -50,6 +57,7 @@ final class LocalSpeech {
   }catch(Exception e){fail(cloud.error);}
  }
  void tinyDecode(short[] audio,int size){
+  unload();
   if(cancel)return;
   String result;
   try{result=new Tiny().decode(dir,audio,size,this);}
@@ -88,7 +96,8 @@ final class LocalSpeech {
    if(cancel)return;
    mic.startRecording();
    if(mic.getRecordingState()!=AudioRecord.RECORDSTATE_RECORDING)throw new IllegalStateException();
-   short[] raw=new short[5*RATE];
+   // Give Whisper sentence context while leaving headroom in its 30 s window.
+   short[] raw=new short[(tiny||cloud!=null?5:25)*RATE];
    int n=0;
    while(!cancel&&!stop){
     int count=mic.read(raw,n,Math.min(800,raw.length-n));
@@ -135,19 +144,19 @@ final class LocalSpeech {
  }
  static int quietPoint(short[] data){
   long best=Long.MAX_VALUE;int cut=data.length;
-  for(int i=56000;i<=data.length-1600;i+=800){
+  for(int i=data.length-RATE*3/2;i<=data.length-1600;i+=800){
    long energy=0;
    for(int j=i;j<i+1600;j++)energy+=(long)data[j]*data[j];
    if(energy<best){best=energy;cut=i+800;}
   }
   return cut;
  }
- static OfflineRecognizer load(File dir){
+ static OfflineRecognizer load(File dir,ModelPack pack){
   OfflineWhisperModelConfig w=new OfflineWhisperModelConfig();
-  w.setEncoder(ModelPack.SMALL.file(dir,0).getPath());w.setDecoder(ModelPack.SMALL.file(dir,1).getPath());
+  w.setEncoder(pack.file(dir,0).getPath());w.setDecoder(pack.file(dir,1).getPath());
   w.setLanguage("ur");w.setTask("transcribe");
   OfflineModelConfig m=new OfflineModelConfig();m.setWhisper(w);
-  m.setTokens(ModelPack.SMALL.file(dir,2).getPath());m.setNumThreads(4);m.setModelType("whisper");
+  m.setTokens(pack.file(dir,2).getPath());m.setNumThreads(4);m.setModelType("whisper");
   OfflineRecognizerConfig cfg=new OfflineRecognizerConfig();cfg.setModelConfig(m);
   return new OfflineRecognizer(null,cfg);
  }
@@ -159,8 +168,10 @@ final class LocalSpeech {
    if(Math.abs((int)raw[i])>180)loud++;
   }
   if(loud<100||raw.length<1600)return "";
-  if(!ModelPack.SMALL.ready(dir))throw new IllegalStateException();
-  if(model==null)model=load(dir);
+  if(!pack.ready(dir))throw new IllegalStateException();
+  if(model==null||loaded!=pack){
+   unload();model=load(dir,pack);loaded=pack;
+  }
   OfflineStream stream=model.createStream();
   try{
    stream.acceptWaveform(samples,RATE);model.decode(stream);
@@ -178,7 +189,7 @@ final class LocalSpeech {
      if(!result.isEmpty())panel.session.segment(result);
      if(last)panel.finishText();else panel.displayDraft();
     });
-   }catch(RuntimeException|LinkageError e){fail();}
+   }catch(RuntimeException|LinkageError|OutOfMemoryError e){unload();fail();}
   });
  }
 }

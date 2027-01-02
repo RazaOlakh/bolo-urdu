@@ -127,7 +127,7 @@ class Panel extends LinearLayout {
    label.setText(new String[]{"Check your Groq API key and access","Groq limit reached · Try later",
     "No clear Urdu or English detected","Groq request failed","Check your internet connection","Microphone unavailable"}[code-101]);return;
   }
-  if(code==100){label.setText("Offline dictation failed · Please retry");return;}
+  if(code==100){label.setText("Offline dictation failed · Retry or choose a smaller model");return;}
   label.setText(code==9?"Bolo ایپ میں مائیک کی اجازت دیں":code==12||code==13?"اردو دستیاب نہیں، فون کی زبانیں چیک کریں":code==1||code==2?"انٹرنیٹ چیک کریں":"دوبارہ کوشش کریں  ·  "+code);
  }
  void displayDraft(){
@@ -150,17 +150,24 @@ class Panel extends LinearLayout {
  void stopNow(){
   if(!session.active())return;
   session.stop();clear.setEnabled(false);mic.setEnabled(false);mic.setContentDescription("Finishing dictation");label.setText("آخری الفاظ …");
-  if(local!=null){if(local.tiny)label.setText("TinyASR …");else if(local.cloud!=null)label.setText("Groq · Transcribing…");local.stop=true;return;}
+  if(local!=null){if(local.tiny)label.setText("TinyASR …");else if(local.cloud!=null)label.setText("Groq · Transcribing…");else label.setText(local.pack.title+" · Transcribing…");local.stop=true;return;}
   if(recognizer==null){finishText();return;}
   int id=generation;
   recognizer.stopListening();
   postDelayed(()->{if(generation==id)complete("",0);},5000);
  }
+ int engineId(){
+  if(prefs.getBoolean("groq",false))return 103;
+  if(prefs.getBoolean("tiny",false))return 104;
+  if(!prefs.getBoolean("local",false))return 101;
+  int saved=prefs.getInt("whisperId",102);
+  return OfflineCatalog.find(saved)!=null?saved:102;
+ }
  void listen(){listen(false);}
  void listen(boolean compare){
   if(busy){stopNow();return;}
-  ModelPack needed=compare?ModelPack.TINY:prefs.getBoolean("groq",false)?null:
-   prefs.getBoolean("tiny",false)?ModelPack.TINY:prefs.getBoolean("local",false)?ModelPack.SMALL:null;
+  int engine=engineId();
+  ModelPack needed=compare?ModelPack.TINY:OfflineCatalog.find(engine);
   if(needed!=null&&!needed.ready(ModelDialog.folder(c))){
    if(c instanceof Main)((Main)c).models(needed);
    else Toast.makeText(c,"Open Bolo → Offline models → "+needed.title,Toast.LENGTH_LONG).show();
@@ -169,11 +176,10 @@ class Panel extends LinearLayout {
   if(c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
    if(c instanceof Main)((Main)c).permission();else error(9);return;
   }
-  boolean online=compare||prefs.getBoolean("groq",false);
-  boolean tiny=compare||(!online&&prefs.getBoolean("tiny",false));
-  if(tiny||online||prefs.getBoolean("local",false)){
+  boolean online=compare||engine==103;
+  if(needed!=null||online){
    recordHistory=!compare&&Lexicon.get(c).tracking();session=new Dictation(draft);recording();
-   label.setText("مائیک تیار ہو رہا ہے …");local=new LocalSpeech(this,++generation,online,tiny,compare);local.start();return;
+   label.setText("مائیک تیار ہو رہا ہے …");local=new LocalSpeech(this,++generation,online,needed,compare);local.start();return;
   }
   if(!SpeechRecognizer.isRecognitionAvailable(c)){problem("Speech service unavailable. Choose another option under Voice.");return;}
   recordHistory=!compare&&Lexicon.get(c).tracking();session=new Dictation(draft);failures=0;recording();

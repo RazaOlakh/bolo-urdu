@@ -6,6 +6,14 @@ Start with the [English](../README.md) or [Urdu](../README.ur.md) user guide. Fo
 
 The maintainer explicitly wants Bolo public. Keep the existing MIT license for original work, bundle attribution with APKs, and review each new dependency separately. Maintain [privacy information](../PRIVACY.md), [both signing fingerprints](../SECURITY.md) and build instructions. Keep user credentials and fixtures outside the public tree. Never upload the parent workspace.
 
+## Bolo 1.26 offline model choice
+
+Users want to choose their own offline model after comparing download size and measured Urdu word error rate. Keep a single APK with optional weights. Preserve existing voice IDs and installed files. The [English](../README.md) and [Urdu](../README.ur.md) tables and [measurement notes](dictation-tests.md) describe the same 13-clip desktop sample. Avoid star ratings or inferred accuracy for mixed language speech.
+
+OfflineCatalog adds multilingual Whisper Tiny, Base, Medium, Turbo and Large V3 from pinned Hugging Face revisions. ModelPack retains the original GitHub assets for TinyASR and Whisper Small. SHA-256 verification happens before installation. ModelDialog shows a collapsible comparison, per-model results and a memory warning for large packs. Main and Panel share the saved choice. LocalSpeech snapshots it for each recording and releases the previous Whisper recognizer on the serial decoder worker. Whisper uses up to 25 seconds of context and splits near a quiet point to reduce repeated work on large models. The separate Groq comparison still uses TinyASR.
+
+Desktop checks covered all seven models, asset ranges on all 20 files, download recovery, word scoring, dictation logic, contrast, layout and SQLite. Device installation, actual Android inference, large-model memory use and mixed Urdu-English measurement remain open. Next, verify offline use after an in-place upgrade and test the new comparison with TalkBack.
+
 ## Bolo 1.25 interface and delivery
 
 The maintainer resumed publishing and requested [v1.25](https://github.com/RazaOlakh/bolo-urdu/releases/tag/v1.25) via the verified GitHub release workflow. The 1.25 signed build includes both architectures and the native UI update. See [the review and device checklist](native-design.md) and [APK fingerprint](purple-release.md). The old screenshots show an earlier layout.

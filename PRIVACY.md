@@ -1,8 +1,8 @@
-# Bolo 1.25 data guide
+# Bolo 1.26 data guide
 
-Optional model downloads contact GitHub and its file hosting service. The request identifies the model and exposes normal network information such as the IP address. No speech or Groq key is needed for this download. Model files stay in private app storage. Use **Offline models → Remove** to delete downloaded or partial files.
+Optional model downloads contact GitHub (TinyASR and Whisper Small) or Hugging Face (other Whisper models) and their file hosting services. The request identifies the model and exposes normal network information such as the IP address. No speech or Groq key is needed for this download. Model files stay in private app storage. Use **Offline models → Remove** to delete downloaded or partial files.
 
-Choose **Voice** before recording. Use **TinyASR** or **Whisper Small** for on-device speech recognition. You can use either without a Groq account. The phone’s own speech provider may use a network.
+Choose **Voice** before recording. Use **TinyASR** or any **Whisper** option marked **Offline** for on-device speech recognition. You can use any of them without a Groq account. The phone’s own speech provider may use a network.
 
 ## When data leaves the phone
 
@@ -21,6 +21,6 @@ Choose **Voice** before recording. Use **TinyASR** or **Whisper Small** for on-d
 
 ## اردو میں مختصر رہنمائی
 
-آف لائن ماڈل پہلے **Offline models** سے ڈاؤن لوڈ کریں۔ یہ فائلیں GitHub سے آتی ہیں۔ آواز فون پر رکھنے کے لیے **Voice** میں **TinyASR** یا **Whisper Small** منتخب کریں۔ آن لائن موڈ اور دونوں ماڈلز کے موازنے میں آواز Groq کو جاتی ہے۔ خودکار تصحیح کے لیے تحریر بھی بھیجی جاتی ہے۔ لغت میں صرف الفاظ اور ان کی درست شکل محفوظ ہوتی ہے۔ پرانی فہرست کے الفاظ اسی فون پر الگ رکھے جاتے ہیں۔ ہسٹری شروع میں بند ہے۔ اسے آن کرنے سے آخری 50 تحریریں اسی فون پر محفوظ ہوں گی۔ کلپ بورڈ الگ سے صاف کریں۔
+آف لائن ماڈل پہلے **Offline models** سے ڈاؤن لوڈ کریں۔ یہ فائلیں GitHub یا Hugging Face سے آتی ہیں۔ آواز فون پر رکھنے کے لیے **Voice** میں کسی بھی ماڈل کے ساتھ **Offline** دیکھ کر اسے منتخب کریں۔ آن لائن موڈ اور دونوں ماڈلز کے موازنے میں آواز Groq کو جاتی ہے۔ خودکار تصحیح کے لیے تحریر بھی بھیجی جاتی ہے۔ لغت میں صرف الفاظ اور ان کی درست شکل محفوظ ہوتی ہے۔ پرانی فہرست کے الفاظ اسی فون پر الگ رکھے جاتے ہیں۔ ہسٹری شروع میں بند ہے۔ اسے آن کرنے سے آخری 50 تحریریں اسی فون پر محفوظ ہوں گی۔ کلپ بورڈ الگ سے صاف کریں۔
 
 For sensitive reports use the [security guide](SECURITY.md).

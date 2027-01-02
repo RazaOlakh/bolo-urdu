@@ -2,6 +2,28 @@
 
 Return to the [project handoff](handoff.md). Use invented test sentences. Never ask for an API key in chat or upload personal audio to Git.
 
+## Comparing offline models in 1.26
+
+| Model | Download | Urdu word error rate | Word edits |
+| --- | ---: | ---: | ---: |
+| TinyASR | 45.1 MB | 11.3% | 32 |
+| Whisper Tiny | 103.6 MB | 81.0% | 230 |
+| Whisper Base | 160.6 MB | 57.0% | 162 |
+| Whisper Small | 375.5 MB | 40.8% | 116 |
+| Whisper Medium | 946.1 MB | 33.8% | 96 |
+| Whisper Turbo | 1,036.6 MB | 69.0% | 196 |
+| Whisper Large V3 | 1,775.8 MB | 34.9% | 99 |
+
+These figures measure recognition on 13 short read Urdu recordings (284 reference words) on desktop. They measure raw model output before the personal dictionary, app-specific text filters or AI correction. They do not measure conversational Urdu, code-switching, speed, memory or Android reliability. Small samples and different decoding settings can change the ranking.
+
+Word error rate is the total number of substituted, deleted and inserted words divided by the total number of reference words. Lower is better. Extra words can push this rate above 100%. The scorer lowercases, strips marks U+064B through U+065F and extracts Unicode word sequences. Both engines received the same 16 kHz audio rounded to signed 16-bit samples. TinyASR used its Urdu model with voice detection. Whisper used the multilingual INT8 files with sherpa-onnx 1.12.26, Urdu transcription, four CPU threads and 1.5 seconds of trailing silence. Each clip was decoded as one utterance.
+
+Run `python test/wer.py` for normalization and edit-distance checks. To repeat the Whisper method with your own local data, install sherpa-onnx 1.12.26 and run `python test/wer.py MODEL_DIRECTORY medium MANIFEST.json`. Change medium to the desired filename prefix. The manifest is a JSON array with a pcm path relative to the manifest and a ref string per entry. Use mono 16 kHz little-endian float32 PCM up to 25 seconds long. Keep all recordings and references outside Git. Only aggregate results belong in the repository.
+
+Compile src/ModelPack.java, src/OfflineCatalog.java and test/PackCheck.java together. Run PackCheck with the optional argument probe to request byte ranges for all 20 assets. The original live mode downloads only the five GitHub assets. Verify every new revision against its immutable upstream hashes before releasing.
+
+On device, test the comparison at narrow widths, large fonts and with TalkBack. Test each chosen download, switching voices, a cold restart, airplane mode and deleting the selected pack. Check that offline recording prompts for missing files without switching to an online service. Try longer speech across a 25-second window, especially near pauses. Check memory on both ARM architectures and avoid assuming the largest models will fit.
+
 ## One APK for both ARM architectures in 1.25
 
 Run `python test/abi.py Bolo-Access-1.25.apk` to validate ELF headers and presence of both JNI symbols. Check the package, certificate and Android minimum. This cannot establish that Android accepted an install or that a native library successfully loaded.

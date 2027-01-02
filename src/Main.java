@@ -23,6 +23,10 @@ public class Main extends Activity {
  Panel p;
  RadioGroup engines;
  RadioGroup.OnCheckedChangeListener engineChoice;
+ void engine(int id,String name){
+  RadioButton item=new RadioButton(this);item.setId(id);item.setText(name);
+  item.setMinHeight(p.dp(48));item.setTextColor(0xfff0ecff);engines.addView(item);
+ }
  void models(ModelPack first){new ModelDialog(this,engines,first);}
  Button bubble,direct;
  boolean setup;
@@ -178,9 +182,9 @@ public class Main extends Activity {
   fold(lab,start);
   start=p.getChildCount();
   engines=new RadioGroup(this);
-  for(String name:new String[]{"Phone speech service","Whisper Small · Offline","Groq · Whisper Large V3 · Online","TinyASR · Urdu · Offline"}){
-   RadioButton item=new RadioButton(this);item.setId(101+engines.getChildCount());item.setText(name);item.setMinHeight(p.dp(48));item.setTextColor(0xfff0ecff);engines.addView(item);
-  }
+  engine(101,"Phone speech service");
+  engine(103,"Groq · Whisper Large V3 · Online");
+  for(ModelPack pack:OfflineCatalog.ALL)engine(pack.id,pack.title+" · Offline");
   p.addView(engines);
   p.line("Groq کو منتخب کرنے پر Stop دبانے کے بعد آواز آن لائن بھیجی جائے گی۔ ہر ریکارڈنگ کی حد 10 منٹ ہے۔",14,0xffc7dce5);
   Button key=p.button(p.row(),"Set Groq API key",false,()->keyDialog(engines));
@@ -194,7 +198,7 @@ public class Main extends Activity {
   fold(voice,start);
   Runnable update=()->{
    engines.setOnCheckedChangeListener(null);
-   engines.check(p.prefs.getBoolean("groq",false)?103:p.prefs.getBoolean("tiny",false)?104:p.prefs.getBoolean("local",false)?102:101);
+   engines.check(p.engineId());
    engines.setOnCheckedChangeListener(engineChoice);
    int selected=engines.getCheckedRadioButtonId();
    voice.setText("Voice   ·   "+((RadioButton)engines.findViewById(selected)).getText());
@@ -207,14 +211,17 @@ public class Main extends Activity {
   });
   update.run();
   engines.setOnCheckedChangeListener(engineChoice=(group,id)->{
-   if(id<101||id>104)return;
-   ModelPack selected=id==102?ModelPack.SMALL:id==104?ModelPack.TINY:null;
+   ModelPack selected=OfflineCatalog.find(id);
+   if(id!=101&&id!=103&&selected==null)return;
    if(selected!=null&&!selected.ready(ModelDialog.folder(this))){
     update.run();
     models(selected);return;
    }
    if(id==103&&!p.prefs.contains("sealed")){update.run();keyDialog(group);return;}
-   p.prefs.edit().putBoolean("groq",id==103).putBoolean("local",id==102).putBoolean("tiny",id==104).apply();
+   LocalSpeech.worker.execute(()->{
+    if(LocalSpeech.loaded!=selected)LocalSpeech.unload();
+   });
+   p.prefs.edit().putBoolean("groq",id==103).putBoolean("local",selected!=null&&id!=104).putBoolean("tiny",id==104).putInt("whisperId",id).apply();
    update.run();
   });
   if(Intent.ACTION_SEND.equals(getIntent().getAction())){
@@ -242,7 +249,7 @@ public class Main extends Activity {
   fold(floating,start);
   p.button(p.row(),"Voice and privacy · رازداری",false,()->new AlertDialog.Builder(this)
    .setTitle("Your dictation · آپ کی آواز")
-   .setMessage("Optional models download from GitHub. TinyASR or Whisper Small processes speech on this phone. Your phone speech provider may use its servers. Groq receives audio after Stop in online mode and text for optional AI correction. Text tests send samples. Comparing engines sends the recording to Groq after confirmation. The last Groq comparison is available for up to five minutes.\n\nDirect typing uses field information when allowed. Otherwise the bubble copies your draft. Keyboard history may retain copies. Avoid dictating secrets.\n\nآف لائن ماڈل فون پر چلتا ہے۔ فون کی اپنی سروس آواز آن لائن بھیج سکتی ہے۔ گروق موڈ میں آواز اور اختیاری تصحیح کے لیے متن بھی آن لائن جاتا ہے۔ کلپ بورڈ میں تحریر باقی رہ سکتی ہے۔ پاس ورڈ یا راز نہ بولیں۔")
+   .setMessage("Optional models download from GitHub or Hugging Face. Offline speech stays on this phone. Your phone speech provider may use its servers. Groq receives audio after Stop in online mode and text for optional AI correction. Text tests send samples. Comparing engines sends the recording to Groq after confirmation. The last Groq comparison is available for up to five minutes.\n\nDirect typing uses field information when allowed. Otherwise the bubble copies your draft. Keyboard history may retain copies. Avoid dictating secrets.\n\nآف لائن ماڈل فون پر چلتا ہے۔ فون کی اپنی سروس آواز آن لائن بھیج سکتی ہے۔ گروق موڈ میں آواز اور اختیاری تصحیح کے لیے متن بھی آن لائن جاتا ہے۔ کلپ بورڈ میں تحریر باقی رہ سکتی ہے۔ پاس ورڈ یا راز نہ بولیں۔")
    .setPositiveButton("Close",null).show());
  }
  LinearLayout open;

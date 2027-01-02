@@ -21,18 +21,64 @@ final class ModelDialog {
   dialog=new AlertDialog.Builder(host).setTitle("Offline models")
     .setView(scroll).setPositiveButton("Close",null).create();
   text("صرف ضرورت کا ماڈل ڈاؤن لوڈ کریں۔ فون اور Groq کے لیے یہ ضروری نہیں۔",15);
-  text("Downloads from GitHub · Wi-Fi recommended",13);
+  text("اردو میں غلطی کی شرح جتنی کم ہو، اتنا بہتر۔",16);
+  text("Urdu word error rate · Lower is better. Desktop test on 13 read clips (284 words). Results may differ on your phone or with mixed English.",14);
+  text("GitHub and Hugging Face · Wi-Fi recommended",13);
+  comparison();
   card(first);
-  card(first==ModelPack.TINY?ModelPack.SMALL:ModelPack.TINY);
+  for(ModelPack pack:OfflineCatalog.ALL)if(pack!=first)card(pack);
   dialog.show();
  }
  static File folder(android.content.Context c){return new File(c.getNoBackupFilesDir(),"speech-v1");}
+ private void comparison(){
+  Button toggle=new Button(host);
+  Ui.style(toggle,false);
+  toggle.setText("Compare all models");
+  body.addView(toggle,-1,-2);
+  LinearLayout table=new LinearLayout(host);
+  table.setOrientation(LinearLayout.VERTICAL);
+  table.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_LTR);
+  table.setVisibility(android.view.View.GONE);
+  body.addView(table,-1,-2);
+  comparisonRow(table,null);
+  for(ModelPack pack:OfflineCatalog.ALL)comparisonRow(table,pack);
+  toggle.setOnClickListener(v->{
+   boolean show=table.getVisibility()!=android.view.View.VISIBLE;
+   table.setVisibility(show?android.view.View.VISIBLE:android.view.View.GONE);
+   toggle.setText(show?"Hide comparison":"Compare all models");
+  });
+ }
+ private void comparisonRow(LinearLayout table,ModelPack pack){
+  LinearLayout row=new LinearLayout(host);
+  row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+  boolean header=pack==null;
+  String[] cells=header?new String[]{"Model","MB","Error"}:
+   new String[]{pack.title,ModelPack.mb(pack.total).replace(" MB",""),pack.errorRate()};
+  if(header||table.getChildCount()%2==0)row.setBackgroundColor(Ui.CARD);
+  for(int i=0;i<cells.length;i++){
+   TextView t=new TextView(host);
+   t.setText(cells[i]);t.setTextSize(14);t.setTextColor(header?Ui.ACCENT:Ui.TITLE);
+   t.setPadding(panel.dp(4),panel.dp(8),panel.dp(4),panel.dp(8));
+   t.setGravity(i==0?android.view.Gravity.LEFT:android.view.Gravity.RIGHT);
+   t.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+   row.addView(t,new LinearLayout.LayoutParams(0,-2,i==0?1.6f:1f));
+  }
+  row.setScreenReaderFocusable(true);
+  row.setAccessibilityHeading(header);
+  row.setContentDescription(header?"Model, download size, Urdu word error rate":
+   pack.title+", "+ModelPack.mb(pack.total)+", Urdu word error rate "+pack.errorRate());
+  table.addView(row,-1,-2);
+ }
  private TextView text(String value,int size){
   TextView t=new TextView(host);t.setText(value);t.setTextSize(size);t.setTextColor(0xffe6dcff);
   t.setPadding(0,panel.dp(5),0,panel.dp(4));body.addView(t,-1,-2);return t;
  }
  private void card(ModelPack pack){
-  Ui.heading(text(pack.title+"  ·  "+ModelPack.mb(pack.total),18));
+  TextView title=text(pack.title+"  ·  "+ModelPack.mb(pack.total),18);
+  title.setPadding(0,panel.dp(20),0,panel.dp(2));
+  Ui.heading(title);
+  text("Urdu word error rate   "+pack.errorRate(),16);
+  if(pack.large())text("High memory use · زیادہ ریم درکار ہے",14);
   ProgressBar bar=new ProgressBar(host,null,android.R.attr.progressBarStyleHorizontal);
   body.addView(bar,-1,-2);
   bar.setContentDescription(pack.title+" download progress");
@@ -42,7 +88,11 @@ final class ModelDialog {
    if(pack.removing)return;
    if(pack.running){pack.pause=true;return;}
    if(pack.ready(dir)){engines.check(pack.id);dialog.dismiss();return;}
-   pack.start(dir);
+   if(pack.large()&&pack.bytes(dir)==0){
+    new AlertDialog.Builder(host).setTitle("Download "+pack.title+"?")
+     .setMessage(ModelPack.mb(pack.total)+" download. This model may run slowly or close the app on low-memory or 32-bit phones. Try TinyASR first on those devices.\n\nکم ریم والے فون پر ایپ بند ہو سکتی ہے۔")
+     .setNegativeButton("Cancel",null).setPositiveButton("Download",(d,w)->pack.start(dir)).show();
+   }else pack.start(dir);
   });
   Button remove=panel.button(row,"Remove",false,()->{
    if(pack.running||pack.removing)return;
@@ -53,9 +103,7 @@ final class ModelDialog {
      pack.removing=true;
      LocalSpeech.worker.execute(()->{
       try{
-       if(pack==ModelPack.SMALL&&LocalSpeech.model!=null){
-        LocalSpeech.model.release();LocalSpeech.model=null;
-       }
+       if(LocalSpeech.loaded==pack)LocalSpeech.unload();
        pack.clear(dir);pack.status="";
       }catch(IOException|RuntimeException e){pack.status="Could not remove · retry";}
       finally{pack.removing=false;}
@@ -91,7 +139,7 @@ final class ModelDialog {
     }
     action.setEnabled(!pack.removing&&!(busy&&pack.pause));
     remove.setVisibility(!busy&&!pack.removing&&bytes>0?0:8);
-    info.postDelayed(this,450);
+    info.postDelayed(this,busy||pack.removing?450:1250);
    }
   });
  }

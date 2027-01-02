@@ -20,11 +20,11 @@ if($Access){
  $resources="$b\res"
  Copy-Item res $resources -Recurse
  (Get-Content "$resources\drawable\logo.xml" -Raw).Replace('#123342','#382267').Replace('#60EDD0','#F5EEFF') | Set-Content "$resources\drawable\logo.xml" -Encoding utf8NoBOM
- (Get-Content AndroidManifest.xml -Raw).Replace('package="app.bolo.urdumix"','package="app.bolo.urdumix.access"').Replace('android:name=".','android:name="app.bolo.urdumix.').Replace('Bolo Urdu','Bolo 1.25').Replace('Bolo · Append','Bolo 1.25 · Append') | Set-Content $manifestPath -Encoding utf8NoBOM
+ (Get-Content AndroidManifest.xml -Raw).Replace('package="app.bolo.urdumix"','package="app.bolo.urdumix.access"').Replace('android:name=".','android:name="app.bolo.urdumix.').Replace('Bolo Urdu','Bolo 1.26').Replace('Bolo · Append','Bolo 1.26 · Append') | Set-Content $manifestPath -Encoding utf8NoBOM
 }
 & "$tools\aapt2.exe" compile --dir $resources -o "$b\res.zip"
 & "$tools\aapt2.exe" link -I $jar --manifest $manifestPath -o "$b\plain.apk" "$b\res.zip"
-javac -encoding UTF-8 --release 11 -cp "$jar;$off\classes.jar;$off\kotlin.jar" -d "$b\classes" src\TouchGuide.java src\Mix.java src\OldDefaults.java src\HistoryView.java src\Lexicon.java src\DictionaryView.java src\Main.java src\Ui.java src\LayoutRules.java src\Panel.java src\Dictation.java src\Bubble.java src\CursorService.java src\ModelPack.java src\ModelDialog.java src\Tiny.java src\LocalSpeech.java src\Groq.java src\Vault.java src\Polish.java src\Examples.java src\Review.java src\Append.java
+javac -encoding UTF-8 --release 11 -cp "$jar;$off\classes.jar;$off\kotlin.jar" -d "$b\classes" src\TouchGuide.java src\Mix.java src\OldDefaults.java src\HistoryView.java src\Lexicon.java src\DictionaryView.java src\Main.java src\Ui.java src\LayoutRules.java src\Panel.java src\Dictation.java src\Bubble.java src\CursorService.java src\ModelPack.java src\OfflineCatalog.java src\ModelDialog.java src\Tiny.java src\LocalSpeech.java src\Groq.java src\Vault.java src\Polish.java src\Examples.java src\Review.java src\Append.java
 javac -encoding UTF-8 --release 11 -cp "$b\classes" -d "$b\test" test\Check.java
 java -cp "$b\classes;$b\test" app.bolo.urdumix.Check
 jar cf "$b\program.jar" -C "$b\classes" .
@@ -83,7 +83,7 @@ java -jar "$tools\lib\apksigner.jar" sign --ks $key --ks-pass env:BOLO_KEY --out
 }
 java -jar "$tools\lib\apksigner.jar" verify --verbose $apk
 $entries=jar tf $apk
-if($entries -match '\.(tzf|onnx)$|small-tokens.txt$'){throw 'Unexpected bundled model'}
+if($entries -match '\.(tzf|onnx)$|-tokens.txt$'){throw 'Unexpected bundled model'}
 if((Get-Item $apk).Length -gt 35000000){throw 'Check APK size'}
 python test/abi.py $apk
 foreach($name in 'lib/arm64-v8a/libbolo_tiny.so','lib/arm64-v8a/libsherpa-onnx-jni.so','lib/arm64-v8a/libonnxruntime.so'){
