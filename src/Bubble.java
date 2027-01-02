@@ -16,6 +16,7 @@ public class Bubble extends Service {
  Handler handler=new Handler(Looper.getMainLooper());
  boolean visible;
  Orb orb;
+ PopupWindow languages;
  android.view.inputmethod.EditorInfo target;
  boolean directAttempt;
  static Bubble instance;
@@ -36,6 +37,7 @@ public class Bubble extends Service {
   if(instance!=null&&instance.visible)instance.place();
  }
  void place(){
+  closeLanguages();
   Point area=available();
   int xmax=Math.max(0,area.x-params.width),ymax=Math.max(0,area.y-params.height);
   params.x=Math.max(0,Math.min(xmax,position.getInt("x",xmax/2)));
@@ -66,14 +68,17 @@ public class Bubble extends Service {
   final TouchGuide touch=new TouchGuide();
   boolean wasReady;
   final int slop;
+  final Runnable hold=()->{if(visible&&touch.hold())performLongClick();};
   Orb(){
    super(Bubble.this);
    slop=ViewConfiguration.get(getContext()).getScaledTouchSlop();
    setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
    setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
    setContentDescription("Start dictation");
+   setOnLongClickListener(v->{showLanguages();return true;});
    setOnClickListener(v->{
     if(!visible||!panel.mic.isEnabled())return;
+    if(languages!=null){closeLanguages();return;}
     if(!panel.busy){
      directAttempt=CursorService.enabled();
      target=CursorService.editor();
@@ -98,6 +103,7 @@ public class Bubble extends Service {
    if(!panel.busy)target=null;
    String title=!panel.busy?"Start dictation":!panel.mic.isEnabled()?"Finishing":
      ready?"Recording. Tap to stop":"Starting microphone. Tap to stop";
+   title+=" · "+(panel.busy?panel.sessionMode:panel.languageMode()).label;
    if(!title.equals(getContentDescription())){setContentDescription(title);invalidate();}
   }
   protected void onDraw(Canvas canvas){
@@ -105,6 +111,11 @@ public class Bubble extends Service {
    float edge=Math.min(getWidth(),getHeight());
    ink.setStyle(Paint.Style.FILL);ink.setColor(colors.accent);
    canvas.drawCircle(getWidth()/2f,getHeight()/2f,edge*.46f,ink);
+   if(languages!=null){
+    ink.setStyle(Paint.Style.STROKE);ink.setStrokeWidth(panel.dp(4));
+    ink.setColor(colors.ready);
+    canvas.drawCircle(getWidth()/2f,getHeight()/2f,edge*.43f,ink);
+   }
    boolean recording=panel.busy&&panel.mic.isEnabled();
    boolean processing=panel.busy&&!panel.mic.isEnabled();
    int size=Math.round(edge*.51f);
@@ -118,24 +129,99 @@ public class Bubble extends Service {
    switch(e.getActionMasked()){
     case MotionEvent.ACTION_DOWN:
      x=e.getRawX();y=e.getRawY();right=params.x;bottom=params.y;
-     touch.down(panel.prefs.getBoolean("lockBubble",false),slop,getWidth());break;
+     touch.down(panel.prefs.getBoolean("lockBubble",false),slop,getWidth());
+     handler.postDelayed(hold,ViewConfiguration.getLongPressTimeout());break;
     case MotionEvent.ACTION_MOVE:
+     if(Math.hypot(dx,dy)>slop)handler.removeCallbacks(hold);
      if(!touch.move(Math.hypot(dx,dy)))break;
+     closeLanguages();
      Point area=available();
 
      params.x=Math.max(0,Math.min(area.x-getWidth(),right-Math.round(dx)));
      params.y=Math.max(0,Math.min(area.y-getHeight(),bottom-Math.round(dy)));
      wm.updateViewLayout(panel,params);break;
     case MotionEvent.ACTION_UP:
+     handler.removeCallbacks(hold);
      if(touch.dragged())position.edit().remove("anchor").putInt("x",params.x).putInt("screenY",params.y).apply();
      if(touch.tap(Math.hypot(dx,dy)))performClick();
      break;
     case MotionEvent.ACTION_CANCEL:
     case MotionEvent.ACTION_POINTER_DOWN:
+     handler.removeCallbacks(hold);
      touch.cancel();params.x=right;params.y=bottom;wm.updateViewLayout(panel,params);break;
    }
    return true;
   }
+ }
+ void closeLanguages(){
+  PopupWindow popup=languages;
+  if(popup!=null)popup.dismiss();
+ }
+ void showLanguages(){
+  if(!visible||!orb.isAttachedToWindow())return;
+  if(languages!=null){closeLanguages();return;}
+  Ui.Palette colors=Ui.colors(this);
+  RadioGroup options=new RadioGroup(this);
+  options.setOrientation(LinearLayout.VERTICAL);
+  int padding=panel.dp(10);
+  options.setPadding(padding,padding,padding,padding);
+  TextView title=new TextView(this);
+  title.setText(panel.busy?"Next recording":"Dictation language");
+  title.setTextSize(15);title.setTextColor(colors.muted);
+  title.setPadding(padding,0,padding,padding);
+  Ui.heading(title);
+  options.addView(title);
+  for(LanguageMode mode:LanguageMode.values()){
+   RadioButton choice=new RadioButton(this);
+   choice.setId(mode.ordinal()+1);
+   choice.setText(mode.label);choice.setTextColor(colors.title);
+   choice.setButtonTintList(android.content.res.ColorStateList.valueOf(colors.accent));
+   choice.setMinHeight(panel.dp(48));
+   choice.setOnClickListener(v->selectLanguage(mode));
+   options.addView(choice,-1,-2);
+  }
+  options.check(panel.languageMode().ordinal()+1);
+  ScrollView menu=new ScrollView(this);
+  menu.addView(options);
+  Rect visibleFrame=new Rect();
+  orb.getWindowVisibleDisplayFrame(visibleFrame);
+  WindowInsets insets=orb.getRootWindowInsets();
+  if(Build.VERSION.SDK_INT>=30&&insets!=null&&insets.isVisible(WindowInsets.Type.ime())){
+   int bottom=wm.getCurrentWindowMetrics().getBounds().bottom-
+      insets.getInsets(WindowInsets.Type.ime()).bottom;
+   visibleFrame.bottom=Math.min(visibleFrame.bottom,bottom);
+  }
+  int width=Math.min(panel.dp(270),visibleFrame.width()-padding*2);
+  if(width<panel.dp(160)||visibleFrame.height()<panel.dp(96))return;
+  options.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+                  View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+  int[] location=new int[2];orb.getLocationOnScreen(location);
+  int height=Math.min(options.getMeasuredHeight(),visibleFrame.height()-padding*2);
+  int x=Math.max(visibleFrame.left+padding,Math.min(location[0]+orb.getWidth()-width,
+        visibleFrame.right-width-padding));
+  int below=location[1]+orb.getHeight()+padding;
+  int above=location[1]-height-padding;
+  int y=below+height<=visibleFrame.bottom-padding?below:above;
+  y=Math.max(visibleFrame.top+padding,Math.min(y,visibleFrame.bottom-height-padding));
+  PopupWindow popup=new PopupWindow(menu,width,height,false);
+  popup.setBackgroundDrawable(Ui.surface(this,colors.card,18));
+  popup.setOutsideTouchable(true);
+  popup.setIsLaidOutInScreen(true);
+  popup.setIsClippedToScreen(true);
+  popup.setInputMethodMode(PopupWindow.INPUT_METHOD_NOT_NEEDED);
+  popup.setElevation(panel.dp(8));
+  popup.setOnDismissListener(()->{languages=null;orb.sync();orb.invalidate();});
+  try{
+   popup.showAtLocation(orb,Gravity.TOP|Gravity.LEFT,x,y);
+   languages=popup;orb.invalidate();
+  }catch(WindowManager.BadTokenException ignored){
+   // The keyboard may close between the long press and window creation.
+  }
+ }
+ void selectLanguage(LanguageMode mode){
+  panel.setLanguage(mode);
+  closeLanguages();
+  Toast.makeText(this,panel.busy?"Next recording · "+mode.label:mode.label,Toast.LENGTH_SHORT).show();
  }
  public IBinder onBind(Intent intent){return null;}
  public int onStartCommand(Intent intent,int startFlags,int id){
@@ -210,6 +296,7 @@ public class Bubble extends Service {
    }
    else{
     params.flags|=FLAG_NOT_TOUCHABLE;params.alpha=0;target=null;orb.touch.cancel();
+    handler.removeCallbacks(orb.hold);closeLanguages();
     if(panel.mic.isEnabled())panel.reset();
    }
    try{if(show)place();else wm.updateViewLayout(panel,params);}catch(RuntimeException e){stopSelf();return;}
@@ -221,7 +308,7 @@ public class Bubble extends Service {
   int[] pos=new int[2];orb.getLocationOnScreen(pos);out.println("BoloMic visible="+visible+" center="+(pos[0]+orb.getWidth()/2)+","+(pos[1]+orb.getHeight()/2)+" busy="+panel.busy);
  }
  public void onDestroy(){
-  running=false;handler.removeCallbacksAndMessages(null);
+  running=false;handler.removeCallbacksAndMessages(null);closeLanguages();
   instance=null;
   if(panel!=null){panel.reset();if(panel.getParent()!=null)wm.removeViewImmediate(panel);}
   super.onDestroy();

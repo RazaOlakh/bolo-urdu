@@ -1,5 +1,6 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.bolo.urdumix" android:versionCode="28" android:versionName="1.27">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.bolo.urdumix" android:versionCode="29" android:versionName="1.28">
  <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
  <uses-permission android:name="android.permission.QUERY_ADVANCED_PROTECTION_MODE"/>
  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
@@ -8,6 +9,7 @@
  <uses-permission android:name="android.permission.RECORD_AUDIO"/>
  <queries><intent><action android:name="android.speech.RecognitionService"/></intent></queries>
  <application android:extractNativeLibs="true" android:label="Bolo Urdu" android:icon="@drawable/logo" android:allowBackup="false" android:theme="@style/BoloDark" android:supportsRtl="true">
+  <provider android:name=".UpdateFile" android:authorities="app.bolo.urdumix.update" android:exported="false" android:grantUriPermissions="true"/>
   <activity android:name=".Append" android:label="Bolo · Append" android:exported="true">
    <intent-filter><action android:name="android.intent.action.PROCESS_TEXT"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
   </activity>

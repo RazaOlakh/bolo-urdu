@@ -80,6 +80,7 @@ public class Main extends Activity {
   direct.setText(ready?"Stop direct typing":"Direct typing off · Set up");
   bubble.setText(Bubble.running?"Turn off bubble · ببل بند کریں":"Enable bubble · ببل چلائیں");
   home.refreshBubble();home.refreshVoice();
+  if(languageChoice!=null)languageChoice.setText("Language · "+p.languageMode().label);
   if(!Bubble.running)typingStatus.setText("Open the keyboard to see the bubble once enabled.\nببل کی بورڈ کے ساتھ ظاہر ہو گا۔");
  }
  void directSetup(){
@@ -205,6 +206,20 @@ public class Main extends Activity {
   }
   showPage(previous==null?0:previous.page);
  }
+ private Button languageChoice,updateButton;
+ void renderUpdate(String label,boolean enabled){
+  if(updateButton==null)return;
+  updateButton.setText(label);updateButton.setEnabled(enabled);
+ }
+ private void chooseLanguage(){
+  LanguageMode[] modes=LanguageMode.values();
+  String[] labels=new String[modes.length];
+  for(int i=0;i<modes.length;i++)labels[i]=modes[i].label;
+  new AlertDialog.Builder(this).setTitle("Dictation language")
+   .setSingleChoiceItems(labels,p.languageMode().ordinal(),(d,which)->{
+    p.setLanguage(modes[which]);d.dismiss();refresh();
+   }).setNegativeButton("Close",null).show();
+ }
  private void buildShell(){
   Ui.Palette colors=Ui.colors(this);
   FrameLayout root=new FrameLayout(this);
@@ -304,6 +319,7 @@ public class Main extends Activity {
    tab.setCompoundDrawables(null,icon,null,null);
   }
   home.refresh();
+  if(page==3&&updateButton!=null)AppUpdate.show(this);
  }
  private void acceptDraft(String draft){
   if(Panel.bubbleDraft==draft)Panel.bubbleDraft=null;
@@ -328,7 +344,7 @@ public class Main extends Activity {
  }
  void chooseVoice(){
   if(p.busy)return;
-  ModelPack current=OfflineCatalog.find(p.engineId());
+  ModelPack current=p.recognitionPack(p.languageMode());
   if(current!=null&&!current.ready(ModelDialog.folder(this))){models(current);return;}
   int count=engines.getChildCount(), selected=0;
   String[] options=new String[count];
@@ -338,7 +354,7 @@ public class Main extends Activity {
    ids[i]=item.getId();options[i]=item.getText().toString();
    if(ids[i]==p.engineId())selected=i;
   }
-  new AlertDialog.Builder(this).setTitle("Voice · Urdu")
+  new AlertDialog.Builder(this).setTitle("Voice")
    .setSingleChoiceItems(options,selected,(d,which)->{d.dismiss();engines.check(ids[which]);})
    .setNeutralButton("Offline models",(d,w)->models(ModelPack.TINY))
    .setNegativeButton("Close",null).show();
@@ -417,6 +433,8 @@ public class Main extends Activity {
   engine(101,"Phone speech service");
   engine(103,"Groq · Whisper Large V3 · Online");
   for(ModelPack pack:OfflineCatalog.ALL)engine(pack.id,pack.title+" · Offline");
+  Button language=settingButton("Language · "+p.languageMode().label,()->chooseLanguage());
+  languageChoice=language;
   settings.addView(engines);
   settingButton("Offline models",()->models(ModelPack.TINY));
   settingsText("Groq کو منتخب کرنے پر Stop دبانے کے بعد آواز آن لائن بھیجی جائے گی۔ ہر ریکارڈنگ کی حد 10 منٹ ہے۔",14,Ui.colors(this).muted);
@@ -462,6 +480,7 @@ public class Main extends Activity {
    .setTitle("Your dictation · آپ کی آواز")
    .setMessage("Optional models download from GitHub or Hugging Face. Offline speech stays on this phone. Your phone speech provider may use its servers. Groq receives audio after Stop in online mode and text for optional AI correction. Text tests send samples. Comparing engines sends the recording to Groq after confirmation. The last Groq comparison is available for up to five minutes.\n\nDirect typing uses field information when allowed. Otherwise the bubble copies your draft. Keyboard history may retain copies. Avoid dictating secrets.\n\nآف لائن ماڈل فون پر چلتا ہے۔ فون کی اپنی سروس آواز آن لائن بھیج سکتی ہے۔ گروق موڈ میں آواز اور اختیاری تصحیح کے لیے متن بھی آن لائن جاتا ہے۔ کلپ بورڈ میں تحریر باقی رہ سکتی ہے۔ پاس ورڈ یا راز نہ بولیں۔")
    .setPositiveButton("Close",null).show());
+  if(AppUpdate.supported(this))updateButton=settingButton("Check for updates",()->AppUpdate.action(this));
  }
  LinearLayout open;
  Button section(String name){

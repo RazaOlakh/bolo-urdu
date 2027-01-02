@@ -6,6 +6,16 @@ Start with the [English](../README.md) or [Urdu](../README.ur.md) user guide. Fo
 
 The maintainer explicitly wants Bolo public. Keep the existing MIT license for original work, bundle attribution with APKs, and review each new dependency separately. Maintain [privacy information](../PRIVACY.md), [both signing fingerprints](../SECURITY.md) and build instructions. Keep user credentials and fixtures outside the public tree. Never upload the parent workspace.
 
+## Bolo 1.28 language modes and updates
+
+The maintainer wants Urdu script, Roman Urdu, Urdu script with English spellings, and English only as private preferences. Save the choice on the phone and apply it at the next recording boundary. The original mixed mode remains the default. Main exposes it in Voice & language. The keyboard bubble uses a non-focusable popup, shows a thick ring while it is open, and gives touch, long press and drag distinct behavior. Existing overlay permission, keyboard visibility, clipboard and direct insertion rules still apply. The label reports the recording's active language while it is running.
+
+LanguageMode provides local phonetic script conversion and selects the English or Urdu recognition route. Apply it only to newly dictated text and use the same rendered text for clipboard, insertion and optional history. No reformatting of existing text on a preference change. English routes through the chosen Phone, Groq or multilingual Whisper recognizer. When TinyASR is selected, it can use a locally downloaded multilingual Whisper pack. Without one it prompts for setup. Do not silently use a network provider. Offline Roman Urdu uses phonetic rules and general Urdu spellings. Unwritten vowels, English names and code-switching can vary by engine.
+
+AppUpdate checks the published purple APK in the public GitHub release. The app checks version, expected asset path, response length, SHA-256, Android package, version code and installed signer. It caches the verified APK privately. UpdateFile provides a read-only URI grant for the Android installer, which asks for consent and applies device policy. No photos, speech, keys or user files leave the device in the release request. Keep the existing signer and naming convention.
+
+Desktop language, touch and release ordering checks passed. The stable GitHub API response provides the asset length and digest. ADB found no connected test phone or emulator. The [device checklist](dictation-tests.md#language-and-updates-128) covers keyboard overlay focus, live recognition and Android installation consent.
+
 ## Bolo 1.27 purple redesign
 
 The maintainer approved the purple handoff. Its dark and light home references establish a transcript card, waveform and circular mic, compact voice selector, keyboard bubble switch and three tabs. The other two images show branding and the overlay in another app. The extracted references stay local. No poster art or demonstration text ships in the APK.

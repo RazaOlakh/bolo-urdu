@@ -21,8 +21,11 @@ final class Groq {
   return "--"+boundary+"\r\nContent-Disposition: form-data; name=\""+name+"\"\r\n\r\n"+value+"\r\n";
  }
  static byte[] prefix(String b){
-  return (field(b,"model","whisper-large-v3")+field(b,"language","ur")+field(b,"temperature","0")+
-   field(b,"prompt","پاکستانی اردو اور English میں گفتگو۔")+
+  return prefix(b,LanguageMode.MIXED);
+ }
+ static byte[] prefix(String b,LanguageMode mode){
+  return (field(b,"model","whisper-large-v3")+field(b,"language",mode.language())+field(b,"temperature","0")+
+   field(b,"prompt",mode.prompt())+
    "--"+b+"\r\nContent-Disposition: form-data; name=\"file\"; filename=\"speech.wav\"\r\nContent-Type: audio/wav\r\n\r\n").getBytes(UTF_8);
  }
  volatile HttpsURLConnection connection;
@@ -34,8 +37,11 @@ final class Groq {
  }
  int error=105;
  String send(String key,short[] pcm,int count)throws Exception{
+  return send(key,pcm,count,LanguageMode.MIXED);
+ }
+ String send(String key,short[] pcm,int count,LanguageMode mode)throws Exception{
   String b=UUID.randomUUID().toString();
-  byte[] head=prefix(b),tail=("\r\n--"+b+"--\r\n").getBytes(UTF_8);
+  byte[] head=prefix(b,mode),tail=("\r\n--"+b+"--\r\n").getBytes(UTF_8);
   HttpsURLConnection h=(HttpsURLConnection)new URL(URL_STRING).openConnection();
   connection=h;
   try{

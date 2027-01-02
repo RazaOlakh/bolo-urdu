@@ -19,6 +19,11 @@ final class TouchGuide {
   }
   return dragging;
  }
+ boolean hold(){
+  if(!tracking||dragging)return false;
+  cancel();
+  return true;
+ }
  boolean tap(double distance){
   boolean result=tracking&&!dragging&&distance<=limit;
   cancel();

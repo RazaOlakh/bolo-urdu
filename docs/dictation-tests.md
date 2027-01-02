@@ -2,6 +2,14 @@
 
 Return to the [project handoff](handoff.md). Use invented test sentences. Never ask for an API key in chat or upload personal audio to Git.
 
+## Language and updates 1.28
+
+Run the standard Android build, Check and PackCheck suites, dictionary, contrast, word scoring and ABI checks. Check covers release version ordering, language fallbacks, spelling modes, English multipart settings and separation of taps, holds and drags. On the desktop, check the latest GitHub release JSON contains the uploaded versioned purple APK, size and SHA-256 digest.
+
+On a test phone, enable the bubble and open a keyboard in another app. Tap to start, tap to stop, and hold to see the ring and four language choices. Move the bubble during a press and verify the menu stays closed. Open the menu and choose a mode during recording. Verify the current take keeps its language, the next take uses the new one, and closing the keyboard dismisses the menu. Check near each screen edge and in both colors with large fonts and TalkBack. Record Urdu script, Roman Urdu, mixed Urdu and English, and English with the appropriate engine. Verify clipboard and direct insertion, earlier text, history and no online fallback when an English model is missing.
+
+To test in-app update delivery, install a release with the updater and offer a newer compatible release through the project workflow. Check up-to-date, offline error, download, retry, final digest, successful Android confirmation and blocked installation paths. Use a disposable device profile or emulator. The desktop checks do not exercise Android's installation UI.
+
 ## Purple redesign 1.27
 
 Run `./build.ps1 -Development` and `./build.ps1 -Access` on Windows with the existing BoloKit. Run `python test/contrast.py`, `python test/dictionary.py`, `python test/wer.py` and the Java Check and PackCheck suites. The build runs Check and inspects both ARM ELF sets through test/abi.py. The release workflow repeats the JVM and Python checks and validates the certificate, package version, file size and APK contents. The history test covers preserving a legacy row with an unknown date and adding a date to a new row.

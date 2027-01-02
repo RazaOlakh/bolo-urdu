@@ -4,6 +4,8 @@ Read [project context](handoff.md) and [build prerequisites](../CONTRIBUTING.md)
 
 ## Signed builds
 
+- Purple 1.28, version code 29, 19,830,657 bytes. Release APK SHA-256 `c2ea1c5d70cc3b4d7c2e85021b984cc2ec72c1f589fd749c9bb21bfa48cccaa0`. Verified the purple signer and both ARM library sets. The in-app updater matches the published `Bolo-Access-<version>.apk` and GitHub asset digest.
+
 - Purple 1.27, version code 28, 19,818,369 bytes. Release APK SHA-256 `b1a1d29719164e6feb29af228b059cf768ea44c9695f8d28c82f7573781a29bd`. Verified the existing purple signer and both ARM library sets. The redesign uses the same package and local app data migration path.
 
 - Purple 1.26, version code 27, 19,806,081 bytes. Release APK SHA-256 `bb4921d3dbc987000b6100cc42b25020a4324371c2f8a4af68ad918b59d29d2e`. Verified both ARM library sets and the existing purple signer. Pin new Whisper downloads to revisions and hashes in OfflineCatalog. Keep the existing models-v1 assets intact. Run PackCheck probe before publishing and check the [offline model results](dictation-tests.md).
@@ -22,7 +24,7 @@ Read [project context](handoff.md) and [build prerequisites](../CONTRIBUTING.md)
 ## Prepare and test
 
 1. Check `git status -sb`, `git remote -v`, `gh auth status` and the latest published tag. Confirm the intended repo and branch. Keep unrelated work untouched. Avoid staging the parent workspace.
-2. Increment versionName and versionCode in [AndroidManifest.xml](../AndroidManifest.xml). Update both hard-coded purple labels in [build.ps1](../build.ps1) and the purple version condition in [release.yml](../.github/workflows/release.yml). At 1.27 only versions 1.20 through 1.27 select the purple certificate. A future version will take the green branch unless updated. Refresh both guides and the handoff.
+2. Increment versionName and versionCode in [AndroidManifest.xml](../AndroidManifest.xml). Update both hard-coded purple labels in [build.ps1](../build.ps1) and the purple version condition in [release.yml](../.github/workflows/release.yml). At 1.28 only versions 1.20 through 1.28 select the purple certificate. A future version will take the green branch unless updated. Refresh both guides and the handoff.
 3. The signer refuses to overwrite an existing APK. Before rebuilding the same unpublished version, verify the previous hash and archive the previous local build outside the repo. Stage BoloKit as described in CONTRIBUTING. [prepare-tiny.ps1](../prepare-tiny.ps1) verifies pinned sources, builds Rust static libraries for aarch64-linux-android and armv7-linux-androideabi with NEON and links the JNI bridge with NDK clang. On the original machine Rust was installed under BoloKit/tiny with separate cargo and rustup homes. If needed, use these session-local settings.
 
 ```powershell

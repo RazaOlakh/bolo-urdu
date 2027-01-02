@@ -39,7 +39,13 @@ class Check {
   if(TouchGuide.offset(200,i%3)!=200-100*(i%3)||TouchGuide.offset(400,i/3)!=400-200*(i/3))
     throw new AssertionError("position "+i);
  }
- System.out.println("Bubble positioning, locked taps, cancellation and repeat taps passed");
+ touch.down(false,8,48);
+ if(!touch.hold()||touch.tap(0)||touch.hold())throw new AssertionError("holding must consume the tap");
+ touch.down(false,8,48);
+ touch.move(12);
+ if(touch.hold()||!touch.dragged())throw new AssertionError("drag must not open the language menu");
+ touch.cancel();
+ System.out.println("Bubble taps, holds, drag and cancellation passed");
  for(String result:new String[]{"اوقات اوکے","آج اوقات اوکے","","آج"}){
   Dictation d=new Dictation("");
   d.segment("آج");d.partial("اوقات اوکے");d.stop();d.finishPart(result);
@@ -67,6 +73,20 @@ class Check {
  if(h.length!=44||buf.getInt(4)!=32036||buf.getInt(24)!=16000||buf.getInt(40)!=32000)throw new AssertionError();
  String body=new String(Groq.prefix("xyz"),java.nio.charset.StandardCharsets.UTF_8);
  if(!body.contains("whisper-large-v3")||!body.contains("\r\n\r\nur\r\n")||!body.endsWith("audio/wav\r\n\r\n"))throw new AssertionError();
+ String englishBody=new String(Groq.prefix("xyz",LanguageMode.ENGLISH),java.nio.charset.StandardCharsets.UTF_8);
+ if(!englishBody.contains("\r\n\r\nen\r\n")||!LanguageMode.ENGLISH.accepts("Meeting at 3.")
+    ||LanguageMode.ENGLISH.accepts("Meeting کل")||LanguageMode.fromKey("old")!=LanguageMode.MIXED)
+  throw new AssertionError("English routing or migration");
+ if(!LanguageMode.MIXED.format("Meeting کل ۳ بجے ہے۔","").equals("Meeting کل 3 بجے ہے۔")
+    ||!LanguageMode.ROMAN.format("آپ کیسے ہیں؟","").equals("aap kaise hain?")
+    ||!LanguageMode.ROMAN.format("سلام USB","").equals("salaam USB")
+    ||!LanguageMode.URDU.format("GPS ۵","").equals("جی پی ایس 5"))
+  throw new AssertionError("output scripts");
+ if(!ReleaseVersion.newer("1.10","1.9")||!ReleaseVersion.newer("2.0","1.99")
+    ||ReleaseVersion.newer("1.9","1.10")||ReleaseVersion.newer("1.9.0","1.9")
+    ||ReleaseVersion.newer("../9.0","1.0")||!ReleaseVersion.asset("1.28").equals("Bolo-Access-1.28.apk"))
+  throw new AssertionError("release version ordering");
+ System.out.println("Language routing, script formatting and release version checks passed");
  if(Polish.safe("199.55 یورو","19955 یورو")||Polish.safe("A17","A70")||
     Polish.safe("اے سیونٹی","A17")||Polish.safe("فون نہیں","فون")||
     !Polish.safe("یہ 206 یورو ہے","یہ 206 یورو ہے۔")||

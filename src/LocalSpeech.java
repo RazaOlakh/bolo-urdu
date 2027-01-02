@@ -11,10 +11,11 @@ final class LocalSpeech {
  final ModelPack pack;
  static OfflineRecognizer model;
  static ModelPack loaded;
+ private static String loadedLanguage;
  // Only the serial decoder worker may access the native recognizer.
  static void unload(){
   if(model!=null){model.release();model=null;}
-  loaded=null;
+  loaded=null;loadedLanguage=null;
  }
  volatile boolean stop,cancel;
  final Panel panel;
@@ -22,10 +23,11 @@ final class LocalSpeech {
  final File dir;
  final Groq cloud;
  final boolean correct,tiny,compare;
+ final LanguageMode mode;
  final long tap=Panel.now();
  volatile boolean ready;
  long latency;
- LocalSpeech(Panel p,int token,boolean online,ModelPack pack,boolean compare){this.pack=pack;this.tiny=pack==ModelPack.TINY;this.compare=compare;panel=p;id=token;dir=ModelDialog.folder(p.c);correct=online&&p.prefs.getBoolean("polish",false);cloud=online?new Groq():null;}
+ LocalSpeech(Panel p,int token,boolean online,ModelPack pack,boolean compare){this.pack=pack;this.mode=p.sessionMode;this.tiny=pack==ModelPack.TINY;this.compare=compare;panel=p;id=token;dir=ModelDialog.folder(p.c);correct=online&&mode==LanguageMode.MIXED&&p.prefs.getBoolean("polish",false);cloud=online?new Groq():null;}
  void cancel(){cancel=true;if(cloud!=null)cloud.cancel();}
  void start(){new Thread(this::capture,"BoloAudio").start();}
  void fail(){
@@ -42,7 +44,7 @@ final class LocalSpeech {
   String key;
   try{key=Vault.read(panel.prefs);}catch(Exception e){fail(101);return;}
   try{
-   String text=cloud.send(key,raw,n);
+   String text=cloud.send(key,raw,n,mode);
    if(text.isEmpty()){fail(cloud.error);return;}
    if(correct&&!cancel)panel.post(()->{if(!cancel&&id==panel.generation)panel.label.setText("Groq · Editing…");});
    Review review=new Review(text);review.readyMs=latency;
@@ -151,10 +153,10 @@ final class LocalSpeech {
   }
   return cut;
  }
- static OfflineRecognizer load(File dir,ModelPack pack){
+ static OfflineRecognizer load(File dir,ModelPack pack,String language){
   OfflineWhisperModelConfig w=new OfflineWhisperModelConfig();
   w.setEncoder(pack.file(dir,0).getPath());w.setDecoder(pack.file(dir,1).getPath());
-  w.setLanguage("ur");w.setTask("transcribe");
+  w.setLanguage(language);w.setTask("transcribe");
   OfflineModelConfig m=new OfflineModelConfig();m.setWhisper(w);
   m.setTokens(pack.file(dir,2).getPath());m.setNumThreads(4);m.setModelType("whisper");
   OfflineRecognizerConfig cfg=new OfflineRecognizerConfig();cfg.setModelConfig(m);
@@ -169,8 +171,8 @@ final class LocalSpeech {
   }
   if(loud<100||raw.length<1600)return "";
   if(!pack.ready(dir))throw new IllegalStateException();
-  if(model==null||loaded!=pack){
-   unload();model=load(dir,pack);loaded=pack;
+  if(model==null||loaded!=pack||!mode.language().equals(loadedLanguage)){
+   unload();model=load(dir,pack,mode.language());loaded=pack;loadedLanguage=mode.language();
   }
   OfflineStream stream=model.createStream();
   try{

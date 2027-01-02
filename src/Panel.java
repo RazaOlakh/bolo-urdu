@@ -24,6 +24,7 @@ class Panel extends LinearLayout {
  boolean busy=false;
  boolean phoneReady=false;
  Dictation session;
+ LanguageMode sessionMode=LanguageMode.MIXED;
  boolean recordHistory;
  long started;
  long sessionStarted;
@@ -162,17 +163,29 @@ class Panel extends LinearLayout {
   label.setText(code==9?"Bolo ایپ میں مائیک کی اجازت دیں":code==12||code==13?"اردو دستیاب نہیں، فون کی زبانیں چیک کریں":code==1||code==2?"انٹرنیٹ چیک کریں":"دوبارہ کوشش کریں  ·  "+code);
  }
  void displayDraft(){
-  draft=Mix.clean(session.current(),Lexicon.get(c).rules());
+  String spoken=formattedSpeech();
+  draft=Dictation.join(beforeRecording,spoken);
   preview.setText(draft);
   preview.post(()->{if(preview.getLayout()!=null)preview.scrollTo(0,Math.max(0,preview.getLayout().getHeight()-preview.getHeight()+preview.getTotalPaddingTop()+preview.getTotalPaddingBottom()));});
  }
+ private String formattedSpeech(){
+  String spoken=session.spoken();
+  if(!sessionMode.accepts(spoken))return "";
+  String formatted=sessionMode.format(spoken,Lexicon.get(c).rules());
+  return sessionMode.accepts(formatted)?formatted:"";
+ }
  void finishText(){
-  session.stop();end();displayDraft();updateDraft();
-  if(session.spoken().isEmpty()){problem("No speech detected · دوبارہ بولیں");return;}
+  session.stop();
+  String spoken=formattedSpeech();
+  displayDraft();end();updateDraft();
+  if(spoken.isEmpty()){
+   problem(sessionMode==LanguageMode.ENGLISH?"No clear English detected":"No speech detected · دوبارہ بولیں");
+   return;
+  }
   if(recordHistory){
    recordHistory=false;
    Lexicon store=Lexicon.get(c);
-   store.remember(Mix.clean(session.spoken(),store.rules()));
+   store.remember(spoken);
   }
   if(sink==null){label.setText("متن تیار ہے");return;}
   if(sink.put(draft)){reset();label.setText("متن لکھ دیا گیا");}
@@ -188,6 +201,17 @@ class Panel extends LinearLayout {
   recognizer.stopListening();
   postDelayed(()->{if(generation==id)complete("",0);},5000);
  }
+ LanguageMode languageMode(){return LanguageMode.fromKey(prefs.getString(LanguageMode.PREFERENCE,""));}
+ void setLanguage(LanguageMode mode){prefs.edit().putString(LanguageMode.PREFERENCE,mode.key).apply();}
+ ModelPack recognitionPack(LanguageMode mode){
+  ModelPack chosen=OfflineCatalog.find(engineId());
+  if(chosen!=ModelPack.TINY||mode!=LanguageMode.ENGLISH)return chosen;
+  java.io.File folder=ModelDialog.folder(c);
+  for(ModelPack candidate:OfflineCatalog.ALL){
+   if(candidate!=ModelPack.TINY&&candidate.ready(folder))return candidate;
+  }
+  return OfflineCatalog.find(105);
+ }
  int engineId(){
   if(prefs.getBoolean("groq",false))return 103;
   if(prefs.getBoolean("tiny",false))return 104;
@@ -200,15 +224,19 @@ class Panel extends LinearLayout {
   if(busy){if(mic.isEnabled())stopNow();return;}
   if(active!=null&&active!=this){Toast.makeText(c,"Finish the other dictation first",Toast.LENGTH_SHORT).show();return;}
   int engine=engineId();
-  ModelPack needed=compare?ModelPack.TINY:OfflineCatalog.find(engine);
+  LanguageMode mode=compare?LanguageMode.MIXED:languageMode();
+  ModelPack needed=compare?ModelPack.TINY:recognitionPack(mode);
   if(needed!=null&&!needed.ready(ModelDialog.folder(c))){
    if(c instanceof Main)((Main)c).models(needed);
-   else Toast.makeText(c,"Open Bolo → Offline models → "+needed.title,Toast.LENGTH_LONG).show();
+   else Toast.makeText(c,mode==LanguageMode.ENGLISH&&engine==104?
+      "English needs a downloaded Whisper model · Offline models":
+      "Open Bolo → Offline models → "+needed.title,Toast.LENGTH_LONG).show();
    return;
   }
   if(c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
    if(c instanceof Main)((Main)c).permission();else error(9);return;
   }
+  sessionMode=mode;
   boolean online=compare||engine==103;
   if(needed!=null||online){
    recordHistory=!compare&&Lexicon.get(c).tracking();session=new Dictation(draft);recording();
@@ -262,7 +290,7 @@ class Panel extends LinearLayout {
     public void onEvent(int type,Bundle data){}
    });
    Intent intent=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-    .putExtra(RecognizerIntent.EXTRA_LANGUAGE,"ur-PK")
+    .putExtra(RecognizerIntent.EXTRA_LANGUAGE,sessionMode.locale())
     .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
     .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,true)
     .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS,15000)

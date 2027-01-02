@@ -192,10 +192,12 @@ final class DictateView {
   else bubble.setContentDescription("Keyboard bubble, "+mode);
  }
  void refreshVoice(){
-  ModelPack model=OfflineCatalog.find(panel.engineId());
+  LanguageMode mode=panel.languageMode();
+  ModelPack model=panel.recognitionPack(mode);
   boolean ready=model!=null&&model.ready(ModelDialog.folder(host));
   boolean missing=model!=null&&!ready;
-  voice.setText(missing?"Set up "+model.title:model!=null?"Urdu · "+model.title:panel.engineId()==103?"Urdu · Groq":"Urdu · Phone");
+  String engine=model!=null?model.title:panel.engineId()==103?"Groq":"Phone";
+  voice.setText(missing?"Set up "+model.title:mode.label+" · "+engine);
   voice.setEnabled(!panel.busy);
   offline.setVisibility(ready?View.VISIBLE:View.GONE);
  }

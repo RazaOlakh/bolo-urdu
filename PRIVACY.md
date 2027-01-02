@@ -1,6 +1,8 @@
-# Bolo 1.27 data guide
+# Bolo 1.28 data guide
 
 Optional model downloads contact GitHub (TinyASR and Whisper Small) or Hugging Face (other Whisper models) and their file hosting services. The request identifies the model and exposes normal network information such as the IP address. No speech or Groq key is needed for this download. Model files stay in private app storage. Use **Offline models → Remove** to delete downloaded or partial files.
+
+When you open Settings, the purple APK may contact GitHub to check the latest release. Downloading an update contacts GitHub and its file hosting service. These requests carry normal network information and contain no dictation, dictionary, language preference or account credentials. Android confirms and controls the installation.
 
 Choose **Voice** before recording. Use **TinyASR** or any **Whisper** option marked **Offline** for on-device speech recognition. You can use any of them without a Groq account. The phone’s own speech provider may use a network.
 
