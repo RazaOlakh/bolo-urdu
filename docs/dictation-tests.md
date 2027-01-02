@@ -2,6 +2,10 @@
 
 Return to the [project handoff](handoff.md). Use invented test sentences. Never ask for an API key in chat or upload personal audio to Git.
 
+## Floating button appearance 1.29
+
+Compare the keyboard bubble with the approved 1.26-style reference. Check the idle waveform, recording and finishing indicators at both bubble sizes. Hold the bubble to see the thick outline and language menu, then dismiss it and verify the original rim returns. Confirm tap, drag and keyboard visibility as in 1.28. This visual and gesture check requires an Android device.
+
 ## Language and updates 1.28
 
 Run the standard Android build, Check and PackCheck suites, dictionary, contrast, word scoring and ABI checks. Check covers release version ordering, language fallbacks, spelling modes, English multipart settings and separation of taps, holds and drags. On the desktop, check the latest GitHub release JSON contains the uploaded versioned purple APK, size and SHA-256 digest.

@@ -6,6 +6,10 @@ Start with the [English](../README.md) or [Urdu](../README.ur.md) user guide. Fo
 
 The maintainer explicitly wants Bolo public. Keep the existing MIT license for original work, bundle attribution with APKs, and review each new dependency separately. Maintain [privacy information](../PRIVACY.md), [both signing fingerprints](../SECURITY.md) and build instructions. Keep user credentials and fixtures outside the public tree. Never upload the parent workspace.
 
+## Bolo 1.29 floating button appearance
+
+The maintainer approved the 1.26 dark floating button with its cyan and violet rim and six waveform bars. The change is confined to the Bubble renderer. Keep the 1.28 long-press language menu and its thick outline, microphone state transitions and movement behavior. The in-app microphone and purple layout are separate. The approval preview is local and stays outside Git. The signed build and gesture regressions passed. The appearance in the keyboard overlay still needs a device check.
+
 ## Bolo 1.28 language modes and updates
 
 The maintainer wants Urdu script, Roman Urdu, Urdu script with English spellings, and English only as private preferences. Save the choice on the phone and apply it at the next recording boundary. The original mixed mode remains the default. Main exposes it in Voice & language. The keyboard bubble uses a non-focusable popup, shows a thick ring while it is open, and gives touch, long press and drag distinct behavior. Existing overlay permission, keyboard visibility, clipboard and direct insertion rules still apply. The label reports the recording's active language while it is running.

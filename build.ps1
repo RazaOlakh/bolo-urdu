@@ -20,7 +20,7 @@ if($Access){
  $resources="$b\res"
  Copy-Item res $resources -Recurse
  (Get-Content "$resources\drawable\logo.xml" -Raw).Replace('#123342','#382267').Replace('#60EDD0','#F5EEFF') | Set-Content "$resources\drawable\logo.xml" -Encoding utf8NoBOM
- (Get-Content AndroidManifest.xml -Raw).Replace('package="app.bolo.urdumix"','package="app.bolo.urdumix.access"').Replace('android:name=".','android:name="app.bolo.urdumix.').Replace('app.bolo.urdumix.update','app.bolo.urdumix.access.update').Replace('Bolo Urdu','Bolo 1.28').Replace('Bolo · Append','Bolo 1.28 · Append') | Set-Content $manifestPath -Encoding utf8NoBOM
+ (Get-Content AndroidManifest.xml -Raw).Replace('package="app.bolo.urdumix"','package="app.bolo.urdumix.access"').Replace('android:name=".','android:name="app.bolo.urdumix.').Replace('app.bolo.urdumix.update','app.bolo.urdumix.access.update').Replace('Bolo Urdu','Bolo 1.29').Replace('Bolo · Append','Bolo 1.29 · Append') | Set-Content $manifestPath -Encoding utf8NoBOM
 }
 & "$tools\aapt2.exe" compile --dir $resources -o "$b\res.zip"
 & "$tools\aapt2.exe" link -I $jar --manifest $manifestPath -o "$b\plain.apk" "$b\res.zip"

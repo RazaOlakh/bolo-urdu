@@ -106,23 +106,48 @@ public class Bubble extends Service {
    title+=" · "+(panel.busy?panel.sessionMode:panel.languageMode()).label;
    if(!title.equals(getContentDescription())){setContentDescription(title);invalidate();}
   }
-  protected void onDraw(Canvas canvas){
-   Ui.Palette colors=Ui.colors(getContext());
-   float edge=Math.min(getWidth(),getHeight());
-   ink.setStyle(Paint.Style.FILL);ink.setColor(colors.accent);
-   canvas.drawCircle(getWidth()/2f,getHeight()/2f,edge*.46f,ink);
+  private final LinearGradient rim=new LinearGradient(16,7,32,41,0xff41f9ff,0xff622ff7,Shader.TileMode.CLAMP);
+  private final int[] waveformColors={0xff39ecfa,0xff54e2ff,0xff70c1ff,0xff92a2ff,0xffad86ff,0xffbf78ff};
+  private final int[] waveformHeights={80,188,304,144,230,105};
+  @Override protected void onDraw(Canvas canvas){
+   int saved=canvas.save();
+   canvas.scale(getWidth()/48f,getHeight()/48f);
+   canvas.scale(.95f,.95f,24,24);
+   ink.setStyle(Paint.Style.FILL);
+   ink.setShader(rim);
+   canvas.drawCircle(24,24,20,ink);
+   ink.setShader(null);
+   ink.setColor(0xff0e1325);
+   canvas.drawCircle(24,24,18.3f,ink);
    if(languages!=null){
-    ink.setStyle(Paint.Style.STROKE);ink.setStrokeWidth(panel.dp(4));
-    ink.setColor(colors.ready);
-    canvas.drawCircle(getWidth()/2f,getHeight()/2f,edge*.43f,ink);
+    ink.setStyle(Paint.Style.STROKE);
+    ink.setStrokeWidth(4);
+    ink.setColor(0xff74debd);
+    canvas.drawCircle(24,24,21,ink);
+    ink.setStyle(Paint.Style.FILL);
    }
    boolean recording=panel.busy&&panel.mic.isEnabled();
-   boolean processing=panel.busy&&!panel.mic.isEnabled();
-   int size=Math.round(edge*.51f);
-   Glyph glyph=new Glyph(recording?"stop":"mic",processing?colors.muted:colors.ink,size);
-   int left=(getWidth()-size)/2,top=(getHeight()-size)/2;
-   glyph.setBounds(left,top,left+size,top+size);
-   glyph.draw(canvas);
+   boolean ready=panel.local!=null?panel.local.ready:panel.phoneReady;
+   boolean animate=recording&&ready&&visible&&android.animation.ValueAnimator.areAnimatorsEnabled();
+   if(recording&&!ready){
+    ink.setColor(0xffffc65a);
+    canvas.drawCircle(24,24,6,ink);
+   }else if(panel.busy&&!recording){
+    ink.setColor(0xff91d6ff);
+    for(int x=18;x<=30;x+=6)canvas.drawCircle(x,24,2,ink);
+   }else{
+    ink.setStrokeCap(Paint.Cap.ROUND);
+    ink.setStrokeWidth(2.7f);
+    long time=SystemClock.uptimeMillis();
+    for(int i=0;i<waveformHeights.length;i++){
+     float x=24+(i-2.5f)*4.6f;
+     float height=animate?6.5f+4.5f*(float)Math.sin(time*.009+i*1.35):waveformHeights[i]/29.5f;
+     ink.setColor(recording?(i%2==0?0xffff687d:0xffff996e):waveformColors[i]);
+     canvas.drawLine(x,24-height,x,24+height,ink);
+    }
+   }
+   canvas.restoreToCount(saved);
+   if(animate)postInvalidateDelayed(40);
   }
   public boolean onTouchEvent(MotionEvent e){
    float dx=e.getRawX()-x,dy=e.getRawY()-y;
