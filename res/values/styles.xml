@@ -1,0 +1,20 @@
+<resources>
+    <style name="BoloDark" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#100C19</item>
+        <item name="android:colorBackground">#100C19</item>
+        <item name="android:colorAccent">#C5A5FF</item>
+        <item name="android:statusBarColor">#100C19</item>
+        <item name="android:navigationBarColor">#1D162B</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+    <style name="BoloLight" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FAF8FF</item>
+        <item name="android:colorBackground">#FAF8FF</item>
+        <item name="android:colorAccent">#6940B4</item>
+        <item name="android:statusBarColor">#FAF8FF</item>
+        <item name="android:navigationBarColor">#F3EFFA</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

@@ -2,6 +2,12 @@
 
 Return to the [project handoff](handoff.md). Use invented test sentences. Never ask for an API key in chat or upload personal audio to Git.
 
+## Purple redesign 1.27
+
+Run `./build.ps1 -Development` and `./build.ps1 -Access` on Windows with the existing BoloKit. Run `python test/contrast.py`, `python test/dictionary.py`, `python test/wer.py` and the Java Check and PackCheck suites. The build runs Check and inspects both ARM ELF sets through test/abi.py. The release workflow repeats the JVM and Python checks and validates the certificate, package version, file size and APK contents. The history test covers preserving a legacy row with an unknown date and adding a date to a new row.
+
+On Android, compare Dark and Light at 360 × 720 and 412 × 846 dp. Set a larger font, rotate, and check TalkBack and keyboard insets. Use an invented English paragraph, an Urdu paragraph and a mixed Urdu-English sentence. Verify exact copy, full text and clear recovery. Start, stop and cancel dictation, deny microphone permission, and repeat with an installed offline model and networking disabled. Check bubble placement and both modes. Change fields during a direct-typing test and verify the draft can be opened in Bolo. Upgrade a disposable installation to check dictionary, saved history, voice settings and weights. These device checks and screenshots are pending.
+
 ## Comparing offline models in 1.26
 
 | Model | Download | Urdu word error rate | Word edits |

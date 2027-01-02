@@ -63,7 +63,15 @@ with tempfile.TemporaryDirectory() as work:
             for i in range(55):
                 db.execute("INSERT INTO history(body) VALUES (?)", (str(i),))
                 db.execute(sql("DELETE FROM history WHERE"))
-            assert list(db.execute(history)) == [(str(i),) for i in range(54, 4, -1)]
+            assert list(db.execute(history)) == [(str(i), 0) for i in range(54, 4, -1)]
+            db.execute("UPDATE history SET created = 123 WHERE body = '54'")
+            assert db.execute(history).fetchone() == ("54", 123)
             db.execute('DELETE FROM history')
             assert not db.execute(history).fetchall() and len(list(db.execute(select))) == 3
-print("SQLite isolation, rollback, persistence, restore conflicts, history cap and clear passed")
+with closing(sqlite3.connect(":memory:")) as legacy, legacy:
+    legacy.execute("CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)")
+    legacy.execute("INSERT INTO history(body) VALUES ('A saved draft')")
+    legacy.execute(sql("ALTER TABLE history"))
+    assert legacy.execute(sql("SELECT body")).fetchone() == ("A saved draft", 0)
+
+print("SQLite isolation, rollback, persistence, restore, history cap, clear and date migration passed")

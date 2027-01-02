@@ -16,7 +16,7 @@ final class Lexicon extends SQLiteOpenHelper {
  private final SharedPreferences legacy;
  private volatile String snapshot;
  private Lexicon(Context app){
-  super(app,"dictionary.db",null,2);
+  super(app,"dictionary.db",null,3);
   legacy=app.getSharedPreferences("words",0);
   io.execute(()->{
    try{read();}catch(SQLiteException ignored){ /* Retry on first use. */ }
@@ -25,7 +25,7 @@ final class Lexicon extends SQLiteOpenHelper {
  volatile boolean hasArchive;
  private void extra(SQLiteDatabase db){
   db.execSQL("CREATE TABLE archived (spoken TEXT PRIMARY KEY NOT NULL, written TEXT NOT NULL)");
-  db.execSQL("CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)");
+  db.execSQL("CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL, created INTEGER NOT NULL DEFAULT 0)");
  }
  public void onOpen(SQLiteDatabase db){
   super.onOpen(db);
@@ -39,7 +39,8 @@ final class Lexicon extends SQLiteOpenHelper {
    db.insertOrThrow(OldDefaults.matches(entry.getKey(),entry.getValue())?"archived":"words",null,values(entry.getKey(),entry.getValue()));
  }
  public void onUpgrade(SQLiteDatabase db,int before,int after){
-  if(before!=1||after!=2)throw new SQLiteException("Unknown dictionary version");
+  if(after!=3||before<1||before>2)throw new SQLiteException("Unknown dictionary version");
+  if(before==2){db.execSQL("ALTER TABLE history ADD COLUMN created INTEGER NOT NULL DEFAULT 0");return;}
   extra(db);
   ArrayList<String> moved=new ArrayList<>();
   try(Cursor c=db.query("words",new String[]{"spoken","written"},null,null,null,null,null)){
@@ -96,7 +97,7 @@ final class Lexicon extends SQLiteOpenHelper {
     SQLiteDatabase db=getWritableDatabase();
     db.beginTransaction();
     try{
-     ContentValues v=new ContentValues();v.put("body",text);
+     ContentValues v=new ContentValues();v.put("body",text);v.put("created",System.currentTimeMillis());
      db.insertOrThrow("history",null,v);
      db.execSQL("DELETE FROM history WHERE id NOT IN (SELECT id FROM history ORDER BY id DESC LIMIT 50)");
      db.setTransactionSuccessful();
@@ -104,12 +105,17 @@ final class Lexicon extends SQLiteOpenHelper {
    }catch(SQLiteException ignored){ /* Storage failure must never block typing. */ }
   });
  }
- List<String> history(boolean clear){
+ static final class Entry {
+  final String body;
+  final long created;
+  Entry(String body,long created){this.body=body;this.created=created;}
+ }
+ List<Entry> history(boolean clear){
   SQLiteDatabase db=getWritableDatabase();
   if(clear)db.execSQL("DELETE FROM history");
-  List<String> rows=new ArrayList<>();
-  try(Cursor c=db.rawQuery("SELECT body FROM history ORDER BY id DESC",null)){
-   while(c.moveToNext())rows.add(c.getString(0));
+  List<Entry> rows=new ArrayList<>();
+  try(Cursor c=db.rawQuery("SELECT body,created FROM history ORDER BY id DESC",null)){
+   while(c.moveToNext())rows.add(new Entry(c.getString(0),c.getLong(1)));
   }
   return rows;
  }

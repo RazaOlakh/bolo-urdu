@@ -1,4 +1,4 @@
-# Bolo 1.26 data guide
+# Bolo 1.27 data guide
 
 Optional model downloads contact GitHub (TinyASR and Whisper Small) or Hugging Face (other Whisper models) and their file hosting services. The request identifies the model and exposes normal network information such as the IP address. No speech or Groq key is needed for this download. Model files stay in private app storage. Use **Offline models → Remove** to delete downloaded or partial files.
 
@@ -13,7 +13,7 @@ Choose **Voice** before recording. Use **TinyASR** or any **Whisper** option mar
 ## What stays on the device
 
 - Bolo keeps the dictionary and optional text history in app-private SQLite storage. No list is synced or sent to GitHub or Groq. A new installation starts empty. On upgrade, exact matches to old public defaults move to a local archive under **Dictionary → Previous words**. Restore missing entries or delete the archive. The legacy list preference is removed after import.
-- **History → Save on this phone** is off by default. When enabled it keeps up to 50 completed dictations, including bubble drafts that need pasting. It excludes earlier editor text, recordings and comparison tests. Turning it off stops saving. Use **History → Clear → Delete** to remove all entries. People with access to the same unlocked app can see these lists.
+- **History → Save on this phone** is off by default. When enabled it keeps up to 50 completed dictations with dates for new entries, including bubble drafts that need pasting. It excludes earlier editor text, recordings and comparison tests. Turning it off stops saving. Use **History → Clear → Delete** to remove all entries. People with access to the same unlocked app can see these lists.
 - A comparison report is available in app memory for up to 5 minutes. Use **Last result → Clear** to discard it sooner. Close any open result dialog. The draft on the main screen has a separate **Clear** button.
 - The Groq key is stored encrypted with Android Keystore protection. Use **Voice → Manage Groq API key → Remove** to remove it locally. Revoke a compromised key with Groq.
 - The floating bubble uses overlay permission. Optional direct typing uses the active editor with consent. If unavailable, the bubble copies the draft. The keyboard or clipboard can keep a separate copy. Clear clipboard history separately if needed. Bolo does not press Send.

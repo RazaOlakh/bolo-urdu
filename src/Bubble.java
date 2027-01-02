@@ -17,6 +17,7 @@ public class Bubble extends Service {
  boolean visible;
  Orb orb;
  android.view.inputmethod.EditorInfo target;
+ boolean directAttempt;
  static Bubble instance;
  SharedPreferences position;
  int bubbleSize(){return panel.dp(panel.prefs.getBoolean("largeBubble",false)?72:48);}
@@ -74,6 +75,7 @@ public class Bubble extends Service {
    setOnClickListener(v->{
     if(!visible||!panel.mic.isEnabled())return;
     if(!panel.busy){
+     directAttempt=CursorService.enabled();
      target=CursorService.editor();
      if(CursorService.password(target)){
       Toast.makeText(getContext(),"Password field",Toast.LENGTH_SHORT).show();target=null;return;
@@ -98,33 +100,18 @@ public class Bubble extends Service {
      ready?"Recording. Tap to stop":"Starting microphone. Tap to stop";
    if(!title.equals(getContentDescription())){setContentDescription(title);invalidate();}
   }
-  final LinearGradient rim=new LinearGradient(16,7,32,41,0xff41f9ff,0xff622ff7,Shader.TileMode.CLAMP);
-  final int[] colors={0xff39ecfa,0xff54e2ff,0xff70c1ff,0xff92a2ff,0xffad86ff,0xffbf78ff};
-  final int[] heights={80,188,304,144,230,105};
-  protected void onDraw(Canvas c){
-   c.scale(getWidth()/48f,getHeight()/48f);
-   c.scale(.95f,.95f,24,24);
-   ink.setStyle(Paint.Style.FILL);ink.setShader(rim);
-   c.drawCircle(24,24,20,ink);
-   ink.setShader(null);ink.setColor(0xff0e1325);
-   c.drawCircle(24,24,18.3f,ink);
+  protected void onDraw(Canvas canvas){
+   Ui.Palette colors=Ui.colors(getContext());
+   float edge=Math.min(getWidth(),getHeight());
+   ink.setStyle(Paint.Style.FILL);ink.setColor(colors.accent);
+   canvas.drawCircle(getWidth()/2f,getHeight()/2f,edge*.46f,ink);
    boolean recording=panel.busy&&panel.mic.isEnabled();
-   if(recording&&!(panel.local!=null?panel.local.ready:panel.phoneReady)){
-    ink.setColor(0xffffc65a);c.drawCircle(24,24,6,ink);postInvalidateDelayed(30);return;
-   }
-   if(panel.busy&&!recording){
-    ink.setColor(0xff91d6ff);
-    for(int i=18;i<=30;i+=6)c.drawCircle(i,24,2,ink);
-    return;
-   }
-   ink.setStrokeCap(Paint.Cap.ROUND);ink.setStrokeWidth(2.7f);
-   for(int i=0;i<6;i++){
-    float x=24+(i-2.5f)*4.6f;
-    float h=recording&&android.animation.ValueAnimator.areAnimatorsEnabled()?6.5f+4.5f*(float)Math.sin(SystemClock.uptimeMillis()*.009+i*1.35):heights[i]/29.5f;
-    ink.setColor(recording?(i%2==0?0xffff687d:0xffff996e):colors[i]);
-    c.drawLine(x,24-h,x,24+h,ink);
-   }
-   if(recording&&android.animation.ValueAnimator.areAnimatorsEnabled())postInvalidateDelayed(40);
+   boolean processing=panel.busy&&!panel.mic.isEnabled();
+   int size=Math.round(edge*.51f);
+   Glyph glyph=new Glyph(recording?"stop":"mic",processing?colors.muted:colors.ink,size);
+   int left=(getWidth()-size)/2,top=(getHeight()-size)/2;
+   glyph.setBounds(left,top,left+size,top+size);
+   glyph.draw(canvas);
   }
   public boolean onTouchEvent(MotionEvent e){
    float dx=e.getRawX()-x,dy=e.getRawY()-y;
@@ -169,6 +156,11 @@ public class Bubble extends Service {
     boolean inserted=CursorService.insert(target,text);
     target=null;
     if(inserted)return true;
+    if(directAttempt){
+     Panel.bubbleDraft=text;
+     Toast.makeText(this,"Field changed · Open Bolo to recover your draft",Toast.LENGTH_LONG).show();
+     return true;
+    }
     ClipData data=ClipData.newPlainText("Bolo",text);
     PersistableBundle extras=new PersistableBundle();
     extras.putBoolean("android.content.extra.IS_SENSITIVE",true);
@@ -216,7 +208,10 @@ public class Bubble extends Service {
    if(show){
     params.flags&=~FLAG_NOT_TOUCHABLE;params.alpha=1;
    }
-   else{params.flags|=FLAG_NOT_TOUCHABLE;params.alpha=0;target=null;orb.touch.cancel();panel.reset();}
+   else{
+    params.flags|=FLAG_NOT_TOUCHABLE;params.alpha=0;target=null;orb.touch.cancel();
+    if(panel.mic.isEnabled())panel.reset();
+   }
    try{if(show)place();else wm.updateViewLayout(panel,params);}catch(RuntimeException e){stopSelf();return;}
   }
   orb.sync();

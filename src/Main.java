@@ -3,6 +3,8 @@ import android.app.*;
 import android.os.Bundle;
 import android.content.*;
 import android.widget.*;
+import android.view.*;
+import android.graphics.Color;
 import android.view.inputmethod.*;
 import android.provider.Settings;
 public class Main extends Activity {
@@ -25,22 +27,18 @@ public class Main extends Activity {
  RadioGroup.OnCheckedChangeListener engineChoice;
  void engine(int id,String name){
   RadioButton item=new RadioButton(this);item.setId(id);item.setText(name);
-  item.setMinHeight(p.dp(48));item.setTextColor(0xfff0ecff);engines.addView(item);
+  item.setMinHeight(p.dp(48));item.setTextColor(Ui.colors(this).title);engines.addView(item);
  }
  void models(ModelPack first){new ModelDialog(this,engines,first);}
  Button bubble,direct;
  boolean setup;
  TextView typingStatus;
- void heading(String name){
-  TextView t=p.line(name,16,Ui.ACCENT);Ui.heading(t);
-  t.setPadding(p.dp(6),p.dp(18),p.dp(6),p.dp(4));
- }
  void option(String name,String key){
   CheckBox box=new CheckBox(this);
   box.setText(name);box.setMinHeight(p.dp(48));
   box.setChecked(p.prefs.getBoolean(key,false));
   box.setOnCheckedChangeListener((v,on)->p.prefs.edit().putBoolean(key,on).apply());
-  p.addView(box);
+  settings.addView(box);
  }
  void choosePosition(){
   LinearLayout grid=new LinearLayout(this);
@@ -81,6 +79,7 @@ public class Main extends Activity {
   direct.setVisibility(!blocked&&android.os.Build.VERSION.SDK_INT>=33?0:8);
   direct.setText(ready?"Stop direct typing":"Direct typing off · Set up");
   bubble.setText(Bubble.running?"Turn off bubble · ببل بند کریں":"Enable bubble · ببل چلائیں");
+  home.refreshBubble();home.refreshVoice();
   if(!Bubble.running)typingStatus.setText("Open the keyboard to see the bubble once enabled.\nببل کی بورڈ کے ساتھ ظاہر ہو گا۔");
  }
  void directSetup(){
@@ -103,7 +102,7 @@ public class Main extends Activity {
  }
  void toggle(){
   if(Bubble.running){stopService(new Intent(this,Bubble.class));bubble.postDelayed(this::refresh,400);return;}
-  if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=0){permission();return;}
+  if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=0){pendingBubble=true;permission();return;}
   if(!Settings.canDrawOverlays(this)){
    setup=true;
    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,android.net.Uri.parse("package:"+getPackageName())));
@@ -114,6 +113,14 @@ public class Main extends Activity {
  }
  public void onResume(){
   super.onResume();refresh();
+  if(Panel.bubbleDraft!=null&&!p.busy){
+   String pending=Panel.bubbleDraft;
+   new AlertDialog.Builder(this).setTitle("Bubble draft")
+    .setMessage("The input field changed. Open the dictation here?")
+    .setNegativeButton("Later",null).setPositiveButton("Open",(d,w)->{
+     useDraft(pending);
+    }).show();
+  }
   if(setup){
    setup=false;
    if(Settings.canDrawOverlays(this))toggle();
@@ -123,49 +130,274 @@ public class Main extends Activity {
  @Override public void onRequestPermissionsResult(int code,String[] names,int[] results){
   super.onRequestPermissionsResult(code,names,results);
   if(code==1){
-   if(results.length==0||results[0]!=android.content.pm.PackageManager.PERMISSION_GRANTED)
-    p.problem("Microphone blocked. Open App info → Permissions → Microphone.");
-   else{p.label.setTextColor(Ui.ACCENT);p.label.setText("Microphone ready · Tap Mic or Enable bubble");}
+   if(results.length==0||results[0]!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+    p.problem("Microphone permission is required.");
+    if(!shouldShowRequestPermissionRationale(android.Manifest.permission.RECORD_AUDIO))
+     new AlertDialog.Builder(this).setTitle("Allow microphone access")
+      .setMessage("Open App info and allow Microphone under Permissions.")
+      .setNegativeButton("Cancel",null).setPositiveButton("App info",(d,w)->
+       startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+getPackageName())))).show();
+   }else if(pendingBubble){toggle();}
+   pendingBubble=false;
   }
  }
  void permission(){requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},1);}
- public void onCreate(Bundle b){
-  super.onCreate(b);
+ private DictateView home;
+ private LinearLayout shell,appBar,nav,settings;
+ private FrameLayout content;
+ private ScrollView dictatePage,settingsPage;
+ private HistoryView history;
+ private DictionaryView dictionary;
+ private boolean pendingBubble;
+ private int page,returnTab;
+ private final Button[] tabs=new Button[3];
+ private final String[] tabNames={"Dictate","History","Dictionary"};
+ private final String[] tabIcons={"voice","history","book"};
+
+ private LinearLayout column(){
+  LinearLayout layout=new LinearLayout(this);
+  layout.setOrientation(LinearLayout.VERTICAL);
+  return layout;
+ }
+ private LinearLayout settingsRow(){
+  LinearLayout row=new Ui.Actions(this);
+  settings.addView(row,-1,-2);
+  return row;
+ }
+ private TextView settingsText(String value,int sp,int color){
+  TextView text=new TextView(this);
+  text.setText(value);text.setTextColor(color);text.setTextSize(sp);
+  text.setPadding(p.dp(6),p.dp(5),p.dp(6),p.dp(5));
+  settings.addView(text,-1,-2);
+  return text;
+ }
+ private Button settingButton(String title,Runnable action){
+  Button button=p.button(settingsRow(),title,false,action);
+  button.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
+  return button;
+ }
+ private static final class ScreenState {
+  final String draft,undo,lookup;
+  final int page,returnTab;
+  ScreenState(Main main){
+   draft=main.p.draft;undo=main.p.undo;page=main.page;returnTab=main.returnTab;
+   lookup=main.dictionary==null?"":main.dictionary.query();
+  }
+ }
+ @Override public Object onRetainNonConfigurationInstance(){return new ScreenState(this);}
+ @Override public void onCreate(Bundle saved){
+  Ui.theme(this);
+  super.onCreate(saved);
   p=new Panel(this,null);
-  ScrollView s=Ui.page(p);setContentView(s);
-  p.prefs.edit().remove("voiceRoute").apply();
-  TextView title=p.line("Bolo   ·   بولو",26,Ui.TITLE);
-  Ui.heading(title);
-  android.graphics.drawable.Drawable mark=getDrawable(getApplicationInfo().icon);
-  if(mark!=null){mark.setBounds(0,0,p.dp(40),p.dp(40));title.setCompoundDrawablesRelative(mark,null,null,null);}
-  title.setCompoundDrawablePadding(p.dp(12));title.setPadding(p.dp(4),0,0,p.dp(14));
-  p.removeView(title);p.addView(title,0);
-  heading("Keyboard bubble   ·   ببل");
-  bubble=p.button(p.row(),"Enable bubble",false,this::toggle);
-  typingStatus=p.line("",14,Ui.MUTED);
+  home=new DictateView(this,p);
+  dictatePage=Ui.scroll(p);dictatePage.setFillViewport(true);
+  dictatePage.setPadding(p.dp(12),0,p.dp(12),0);
+  dictatePage.setClipToPadding(false);
+  buildSettings();
+  buildShell();
+  ScreenState previous=(ScreenState)getLastNonConfigurationInstance();
+  if(previous!=null){
+   p.undo=previous.undo;p.showExact(previous.draft);returnTab=previous.returnTab;
+   if(!previous.lookup.isEmpty()){dictionary=new DictionaryView(this);dictionary.setQuery(previous.lookup);}
+  }else if(Intent.ACTION_SEND.equals(getIntent().getAction())){
+   String text=getIntent().getStringExtra(Intent.EXTRA_TEXT);
+   if(text!=null)p.showExact(text);
+  }
+  showPage(previous==null?0:previous.page);
+ }
+ private void buildShell(){
+  Ui.Palette colors=Ui.colors(this);
+  FrameLayout root=new FrameLayout(this);
+  root.setBackgroundColor(colors.base);
+  getWindow().getDecorView().setSystemUiVisibility(
+   View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|
+    (colors.light?View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0));
+  getWindow().setStatusBarColor(Color.TRANSPARENT);
+  getWindow().setNavigationBarColor(colors.nav);
+  getWindow().setNavigationBarContrastEnforced(false);
+  if(android.os.Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
+  root.setOnApplyWindowInsetsListener((view,insets)->{
+   if(android.os.Build.VERSION.SDK_INT>=30){
+    android.graphics.Insets edges=insets.getInsets(WindowInsets.Type.systemBars()|
+     WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
+    view.setPadding(edges.left,edges.top,edges.right,edges.bottom);
+   }else view.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),
+                         insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
+   return insets;
+  });
+  shell=new LinearLayout(this){
+   @Override protected void onMeasure(int width,int height){
+    super.onMeasure(MeasureSpec.makeMeasureSpec(Math.min(MeasureSpec.getSize(width),p.dp(560)),MeasureSpec.EXACTLY),height);
+   }
+  };
+  shell.setOrientation(1);
+  root.addView(shell,new FrameLayout.LayoutParams(-1,-1,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
+  appBar=new LinearLayout(this);
+  appBar.setGravity(Gravity.CENTER_VERTICAL);
+  appBar.setPadding(p.dp(16),p.dp(4),p.dp(12),p.dp(4));
+  appBar.setMinimumHeight(p.dp(getResources().getConfiguration().screenHeightDp<740?60:72));
+  shell.addView(appBar,-1,-2);
+  content=new FrameLayout(this);
+  shell.addView(content,new LinearLayout.LayoutParams(-1,0,1));
+  nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER_VERTICAL);nav.setBackgroundColor(colors.nav);
+  nav.setPadding(p.dp(4),p.dp(4),p.dp(4),p.dp(4));
+  for(int i=0;i<tabs.length;i++){
+   final int tab=i;
+   Button button=new Button(this);
+   button.setText(tabNames[i]);button.setAllCaps(false);button.setTextSize(13);
+   button.setMinWidth(0);button.setMinimumWidth(0);button.setMinHeight(p.dp(64));
+   button.setBackground(Ui.actionBackground(this,Color.TRANSPARENT,16));
+   button.setPadding(p.dp(2),p.dp(6),p.dp(2),p.dp(6));
+   button.setOnClickListener(v->showPage(tab));
+   tabs[i]=button;
+   nav.addView(button,new LinearLayout.LayoutParams(0,-2,1));
+  }
+  shell.addView(nav,-1,-2);
+  setContentView(root);
+ }
+ private void showPage(int next){
+  if(p.busy&&next!=page){Toast.makeText(this,"Finish dictation first",Toast.LENGTH_SHORT).show();return;}
+  if(page==next&&content.getChildCount()>0)return;
+  if(next==3&&page!=3)returnTab=page;
+  page=next;
+  if(page==1)getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+  else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+  appBar.removeAllViews();
+  Ui.Palette colors=Ui.colors(this);
+  if(page==0){
+   ImageView logo=new ImageView(this);
+   logo.setImageDrawable(new Glyph("voice",Color.WHITE,p.dp(27)));
+   logo.setPadding(p.dp(6),p.dp(6),p.dp(6),p.dp(6));
+   logo.setBackground(Panel.bg(0xff492576,p.dp(9)));
+   logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+   appBar.addView(logo,p.dp(38),p.dp(38));
+  }else{
+   appBar.addView(iconButton("back","Back",()->showPage(page==3?returnTab:0)),p.dp(48),p.dp(48));
+  }
+  TextView title=new TextView(this);
+  title.setText(page==0?"Bolo  |  بولو":page==3?"Settings":tabNames[page]);
+  title.setTextColor(colors.title);title.setTextSize(24);Ui.heading(title);
+  title.setPaddingRelative(p.dp(8),0,p.dp(4),0);
+  appBar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+  if(page!=3)appBar.addView(iconButton("settings","Settings",()->showPage(3)),p.dp(48),p.dp(48));
+  content.removeAllViews();
+  View body;
+  if(page==1){
+   if(history==null)history=new HistoryView(this);else history.reload();
+   body=history.view;
+  }else if(page==2){
+   if(dictionary==null)dictionary=new DictionaryView(this);
+   body=dictionary.view;
+  }else body=page==3?settingsPage:dictatePage;
+  content.addView(body,-1,-1);
+  nav.setVisibility(page==3?View.GONE:View.VISIBLE);
+  for(int i=0;i<tabs.length;i++){
+   boolean selected=i==page;
+   Button tab=tabs[i];
+   tab.setSelected(selected);tab.setTextColor(colors.title);
+   tab.setTypeface(selected?android.graphics.Typeface.DEFAULT_BOLD:android.graphics.Typeface.DEFAULT);
+   Glyph glyph=new Glyph(tabIcons[i],selected?colors.selected:colors.title,p.dp(24));
+   android.graphics.drawable.LayerDrawable icon=new android.graphics.drawable.LayerDrawable(
+    new android.graphics.drawable.Drawable[]{Panel.bg(selected?colors.selection:Color.TRANSPARENT,p.dp(16)),glyph});
+   icon.setLayerSize(1,p.dp(24),p.dp(24));icon.setLayerGravity(1,Gravity.CENTER);
+   icon.setBounds(0,0,p.dp(60),p.dp(31));
+   tab.setCompoundDrawables(null,icon,null,null);
+  }
+  home.refresh();
+ }
+ private void acceptDraft(String draft){
+  if(Panel.bubbleDraft==draft)Panel.bubbleDraft=null;
+  p.undo=p.draft;p.showExact(draft);showPage(0);
+ }
+ void useDraft(String draft){
+  if(p.draft.isEmpty()||p.draft.equals(draft)){
+   acceptDraft(draft);return;
+  }
+  new AlertDialog.Builder(this).setTitle("Replace current draft?")
+   .setNegativeButton("Cancel",null).setPositiveButton("Replace",(d,w)->{
+    acceptDraft(draft);
+   }).show();
+ }
+ private Button iconButton(String icon,String label,Runnable action){
+  Button button=new Button(this);
+  button.setBackground(Ui.actionBackground(this,Color.TRANSPARENT,24));
+  button.setPadding(p.dp(12),p.dp(12),p.dp(12),p.dp(12));
+  button.setCompoundDrawablesRelative(new Glyph(icon,Ui.colors(this).title,p.dp(24)),null,null,null);
+  button.setContentDescription(label);button.setOnClickListener(v->action.run());
+  return button;
+ }
+ void chooseVoice(){
+  if(p.busy)return;
+  ModelPack current=OfflineCatalog.find(p.engineId());
+  if(current!=null&&!current.ready(ModelDialog.folder(this))){models(current);return;}
+  int count=engines.getChildCount(), selected=0;
+  String[] options=new String[count];
+  int[] ids=new int[count];
+  for(int i=0;i<count;i++){
+   RadioButton item=(RadioButton)engines.getChildAt(i);
+   ids[i]=item.getId();options[i]=item.getText().toString();
+   if(ids[i]==p.engineId())selected=i;
+  }
+  new AlertDialog.Builder(this).setTitle("Voice · Urdu")
+   .setSingleChoiceItems(options,selected,(d,which)->{d.dismiss();engines.check(ids[which]);})
+   .setNeutralButton("Offline models",(d,w)->models(ModelPack.TINY))
+   .setNegativeButton("Close",null).show();
+ }
+ @Override public void onBackPressed(){
+  if(page!=0){showPage(page==3?returnTab:0);return;}
+  super.onBackPressed();
+ }
+ void buildSettings(){
+  settings=column();
+  settings.setPadding(p.dp(12),0,p.dp(12),p.dp(16));
+  settingsPage=Ui.scroll(settings);
+  settingButton("Appearance",()->new AlertDialog.Builder(this).setTitle("Appearance")
+   .setSingleChoiceItems(new String[]{"Dark","Light"},Ui.colors(this).light?1:0,(d,which)->{
+    d.dismiss();
+    boolean light=which==1;
+    if(light!=Ui.colors(this).light){
+     p.prefs.edit().putBoolean("lightAppearance",light).apply();recreate();
+    }
+   }).setNegativeButton("Close",null).show());
+  Button floating=section("Keyboard bubble");
+  int bubbleStart=settings.getChildCount();
+  bubble=p.button(settingsRow(),"Enable bubble",false,this::toggle);
+  typingStatus=settingsText("",14,Ui.colors(this).muted);
   typingStatus.setPadding(p.dp(8),p.dp(4),p.dp(8),p.dp(8));Ui.live(typingStatus);
-  Button floating=section("Bubble settings   ·   ببل کی سیٹنگز");
-  heading("Voice & words   ·   آواز اور الفاظ");
-  Button voice=section("Voice");
-  p.button(p.row(),"Offline models   ·   آف لائن ماڈل",false,()->models(ModelPack.TINY));
-  LinearLayout library=p.row();
-  p.button(library,"Dictionary · لغت",false,this::dictionary);
-  p.button(library,"History · ہسٹری",false,()->new HistoryView(this));
-  heading("Tools   ·   مزید");
-  Button lab=section("Compare & test   ·   موازنہ");
-  int start=p.getChildCount();
-  p.button(p.row(),"Record once · TinyASR vs Groq",true,()->{
+  settingsText("Tap to record and stop. Drag to move.",15,Ui.colors(this).muted);
+  direct=p.button(settingsRow(),"Direct typing off · Set up",false,this::directSetup);
+  CheckBox large=new CheckBox(this);
+  large.setText("Larger bubble · بڑا ببل");
+  large.setMinHeight(p.dp(48));
+  large.setChecked(p.prefs.getBoolean("largeBubble",false));
+  large.setOnCheckedChangeListener((v,on)->{
+   p.prefs.edit().putBoolean("largeBubble",on).apply();
+   Bubble.resize();
+  });
+  settings.addView(large);
+  p.button(settingsRow(),"Choose position · ببل کی جگہ",false,this::choosePosition);
+  option("Lock position · ببل کو ہلنے سے روکیں","lockBubble");
+  option("Ignore a second tap for 0.45 s · فوری دوسرا ٹچ نظر انداز کریں","filterTap");
+  option("Vibrate when ready · مائیک تیار ہونے پر وائبریشن","readyFeedback");
+  settingsText("لاک ہونے پر بھی ببل کی جگہ اوپر والے بٹن سے بدل سکتے ہیں۔",15,Ui.colors(this).muted);
+  p.button(settingsRow(),"Reset bubble position",false,()->Bubble.resetPosition(this));
+  EditText test=new EditText(this);test.setMinHeight(p.dp(48));test.setHint("Tap to test keyboard");test.setSingleLine(true);settings.addView(test,-1,-2);
+  fold(floating,bubbleStart);
+  Button voice=section("Voice & language");
+  Button lab=section("Tools");
+  int start=settings.getChildCount();
+  p.button(settingsRow(),"Record once · TinyASR vs Groq",true,()->{
    if(p.busy){Toast.makeText(this,"Stop recording first",0).show();return;}
    if(!ModelPack.TINY.ready(ModelDialog.folder(this))){models(ModelPack.TINY);return;}
-   if(!p.prefs.contains("sealed")){voice.performClick();Toast.makeText(this,"Set your Groq API key first",1).show();return;}
+   if(!p.prefs.contains("sealed")){if(current!=voice||open==null)voice.performClick();Toast.makeText(this,"Set your Groq API key first",1).show();return;}
    new AlertDialog.Builder(this).setTitle("Compare one recording?")
     .setMessage("After Stop, this recording goes to Groq and runs locally on TinyASR. No AI edits or dictionary. Results stay in memory for 5 minutes. Your usual engine stays selected.\n\nایک ہی آواز دونوں ماڈلز کو ملے گی۔ مثال کے طور پر کہیں\nآج کی meeting صبح 10 بجے ہے۔")
     .setNegativeButton("Cancel",null).setPositiveButton("Record",(d,w)->{
-     if(!p.busy){lab.performClick();s.scrollTo(0,0);p.listen(true);}
+     if(!p.busy){showPage(0);dictatePage.scrollTo(0,0);p.listen(true);}
     }).show();
   });
-  p.button(p.row(),"Last result · 5 min",false,this::compare);
-  Button trial=p.button(p.row(),"Test Urdu · آج بارش نہیں ہو رہی۔",false,()->{});
+  p.button(settingsRow(),"Last result · 5 min",false,this::compare);
+  Button trial=p.button(settingsRow(),"Test Urdu · آج بارش نہیں ہو رہی۔",false,()->{});
   trial.setOnClickListener(v->{
    trial.setEnabled(false);trial.setText("Testing…");
    new Thread(()->{
@@ -177,31 +409,33 @@ public class Main extends Activity {
     });
    }).start();
   });
-  Button testAI=p.button(p.row(),"Test 16 samples on Groq",false,()->{});
+  Button testAI=p.button(settingsRow(),"Test 16 samples on Groq",false,()->{});
   testAI.setOnClickListener(v->Examples.run(this,testAI));
   fold(lab,start);
-  start=p.getChildCount();
+  start=settings.getChildCount();
   engines=new RadioGroup(this);
   engine(101,"Phone speech service");
   engine(103,"Groq · Whisper Large V3 · Online");
   for(ModelPack pack:OfflineCatalog.ALL)engine(pack.id,pack.title+" · Offline");
-  p.addView(engines);
-  p.line("Groq کو منتخب کرنے پر Stop دبانے کے بعد آواز آن لائن بھیجی جائے گی۔ ہر ریکارڈنگ کی حد 10 منٹ ہے۔",14,0xffc7dce5);
-  Button key=p.button(p.row(),"Set Groq API key",false,()->keyDialog(engines));
+  settings.addView(engines);
+  settingButton("Offline models",()->models(ModelPack.TINY));
+  settingsText("Groq کو منتخب کرنے پر Stop دبانے کے بعد آواز آن لائن بھیجی جائے گی۔ ہر ریکارڈنگ کی حد 10 منٹ ہے۔",14,Ui.colors(this).muted);
+  Button key=p.button(settingsRow(),"Set Groq API key",false,()->keyDialog(engines));
   CheckBox polish=new CheckBox(this);
   polish.setMinHeight(p.dp(48));
   polish.setText("AI correction · Groq GPT-OSS 120B");
   polish.setChecked(p.prefs.getBoolean("polish",false));
   polish.setOnCheckedChangeListener((v,on)->p.prefs.edit().putBoolean("polish",on).apply());
-  p.addView(polish);
-  p.line("Groq میں AI تصحیح کے لیے متن بھی بھیجا جاتا ہے۔ فون کی اپنی سروس انٹرنیٹ استعمال کر سکتی ہے۔",14,0xffcbc7dd);
+  settings.addView(polish);
+  settingsText("Groq میں AI تصحیح کے لیے متن بھی بھیجا جاتا ہے۔ فون کی اپنی سروس انٹرنیٹ استعمال کر سکتی ہے۔",14,Ui.colors(this).muted);
   fold(voice,start);
   Runnable update=()->{
    engines.setOnCheckedChangeListener(null);
    engines.check(p.engineId());
    engines.setOnCheckedChangeListener(engineChoice);
    int selected=engines.getCheckedRadioButtonId();
-   voice.setText("Voice   ·   "+((RadioButton)engines.findViewById(selected)).getText());
+   voice.setText("Voice & language");
+   home.refreshVoice();
    arrow(voice,open!=null&&current==voice);
    polish.setEnabled(selected==103);
    key.setText(p.prefs.contains("sealed")?"Manage Groq API key":"Set Groq API key");
@@ -224,37 +458,14 @@ public class Main extends Activity {
    p.prefs.edit().putBoolean("groq",id==103).putBoolean("local",selected!=null&&id!=104).putBoolean("tiny",id==104).putInt("whisperId",id).apply();
    update.run();
   });
-  if(Intent.ACTION_SEND.equals(getIntent().getAction())){
-   String text=getIntent().getStringExtra(Intent.EXTRA_TEXT);if(text!=null)p.show(text);
-  }
-  start=p.getChildCount();
-  p.line("Tap to record and stop. Drag to move.",15,0xffc7dce5);
-  direct=p.button(p.row(),"Direct typing off · Set up",false,this::directSetup);
-  CheckBox large=new CheckBox(this);
-  large.setText("Larger bubble · بڑا ببل");
-  large.setMinHeight(p.dp(48));
-  large.setChecked(p.prefs.getBoolean("largeBubble",false));
-  large.setOnCheckedChangeListener((v,on)->{
-   p.prefs.edit().putBoolean("largeBubble",on).apply();
-   Bubble.resize();
-  });
-  p.addView(large);
-  p.button(p.row(),"Choose position · ببل کی جگہ",false,this::choosePosition);
-  option("Lock position · ببل کو ہلنے سے روکیں","lockBubble");
-  option("Ignore a second tap for 0.45 s · فوری دوسرا ٹچ نظر انداز کریں","filterTap");
-  option("Vibrate when ready · مائیک تیار ہونے پر وائبریشن","readyFeedback");
-  p.line("لاک ہونے پر بھی ببل کی جگہ اوپر والے بٹن سے بدل سکتے ہیں۔",15,0xffc7dce5);
-  p.button(p.row(),"Reset bubble position",false,()->Bubble.resetPosition(this));
-  EditText test=new EditText(this);test.setMinHeight(p.dp(48));test.setHint("Tap to test keyboard");test.setSingleLine(true);p.addView(test,-1,-2);
-  fold(floating,start);
-  p.button(p.row(),"Voice and privacy · رازداری",false,()->new AlertDialog.Builder(this)
+  p.button(settingsRow(),"Voice and privacy · رازداری",false,()->new AlertDialog.Builder(this)
    .setTitle("Your dictation · آپ کی آواز")
    .setMessage("Optional models download from GitHub or Hugging Face. Offline speech stays on this phone. Your phone speech provider may use its servers. Groq receives audio after Stop in online mode and text for optional AI correction. Text tests send samples. Comparing engines sends the recording to Groq after confirmation. The last Groq comparison is available for up to five minutes.\n\nDirect typing uses field information when allowed. Otherwise the bubble copies your draft. Keyboard history may retain copies. Avoid dictating secrets.\n\nآف لائن ماڈل فون پر چلتا ہے۔ فون کی اپنی سروس آواز آن لائن بھیج سکتی ہے۔ گروق موڈ میں آواز اور اختیاری تصحیح کے لیے متن بھی آن لائن جاتا ہے۔ کلپ بورڈ میں تحریر باقی رہ سکتی ہے۔ پاس ورڈ یا راز نہ بولیں۔")
    .setPositiveButton("Close",null).show());
  }
  LinearLayout open;
  Button section(String name){
-  Button header=p.button(p.row(),name,false,()->{});
+  Button header=p.button(settingsRow(),name,false,()->{});
   header.setCompoundDrawablePadding(p.dp(6));
   header.setPadding(p.dp(14),p.dp(8),p.dp(14),p.dp(8));
   header.setGravity(android.view.Gravity.CENTER_VERTICAL|android.view.Gravity.START);
@@ -267,17 +478,18 @@ public class Main extends Activity {
   else header.setContentDescription(header.getText()+(expanded?", expanded":", collapsed"));
  }
  Button current;
- void fold(Button header,int start){
+ void fold(Button header,int start){fold(header,start,settings.getChildCount()-start);}
+ void fold(Button header,int start,int count){
   LinearLayout card=new LinearLayout(this);
   card.setOrientation(LinearLayout.VERTICAL);
-  card.setBackground(Panel.bg(Ui.CARD,p.dp(18)));
+  card.setBackground(Ui.surface(this,Ui.colors(this).card,18));
   card.setPadding(p.dp(12),p.dp(10),p.dp(12),p.dp(10));
-  while(p.getChildCount()>start){
-   android.view.View item=p.getChildAt(start);
-   p.removeViewAt(start);card.addView(item,-1,-2);
+  for(int i=0;i<count;i++){
+   View item=settings.getChildAt(start);
+   settings.removeViewAt(start);card.addView(item,-1,-2);
   }
   card.setVisibility(8);
-  p.addView(card,p.indexOfChild((android.view.View)header.getParent())+1);
+  settings.addView(card,settings.indexOfChild((View)header.getParent())+1);
   header.setOnClickListener(v->{
    boolean expand=open!=card;
    if(open!=null){open.setVisibility(8);arrow(current,false);}
@@ -289,7 +501,6 @@ public class Main extends Activity {
    }
   });
  }
- void dictionary(){new DictionaryView(this);}
  SharedPreferences.OnSharedPreferenceChangeListener keyListener;
  public void onDestroy(){p.prefs.unregisterOnSharedPreferenceChangeListener(keyListener);super.onDestroy();}
  void keyDialog(RadioGroup group){
@@ -317,8 +528,12 @@ public class Main extends Activity {
   });
  }
  public void onPause(){
-  if(p.busy)p.label.setText("Dictation interrupted · Check the draft before starting again.");
-  p.end();super.onPause();
+  if(p.busy){
+   p.draft=p.beforeRecording;
+   p.preview.setText(p.draft);
+   p.end();p.problem("Dictation interrupted. Tap to try again.");
+  }
+  super.onPause();
  }
 }
 

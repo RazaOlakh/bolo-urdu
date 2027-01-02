@@ -54,10 +54,10 @@ final class ModelDialog {
   boolean header=pack==null;
   String[] cells=header?new String[]{"Model","MB","Error"}:
    new String[]{pack.title,ModelPack.mb(pack.total).replace(" MB",""),pack.errorRate()};
-  if(header||table.getChildCount()%2==0)row.setBackgroundColor(Ui.CARD);
+  if(header||table.getChildCount()%2==0)row.setBackgroundColor(Ui.colors(host).card);
   for(int i=0;i<cells.length;i++){
    TextView t=new TextView(host);
-   t.setText(cells[i]);t.setTextSize(14);t.setTextColor(header?Ui.ACCENT:Ui.TITLE);
+   t.setText(cells[i]);t.setTextSize(14);t.setTextColor(header?Ui.colors(host).accent:Ui.colors(host).title);
    t.setPadding(panel.dp(4),panel.dp(8),panel.dp(4),panel.dp(8));
    t.setGravity(i==0?android.view.Gravity.LEFT:android.view.Gravity.RIGHT);
    t.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -70,7 +70,7 @@ final class ModelDialog {
   table.addView(row,-1,-2);
  }
  private TextView text(String value,int size){
-  TextView t=new TextView(host);t.setText(value);t.setTextSize(size);t.setTextColor(0xffe6dcff);
+  TextView t=new TextView(host);t.setText(value);t.setTextSize(size);t.setTextColor(Ui.colors(host).title);
   t.setPadding(0,panel.dp(5),0,panel.dp(4));body.addView(t,-1,-2);return t;
  }
  private void card(ModelPack pack){
@@ -126,7 +126,7 @@ final class ModelDialog {
     String message=state.isEmpty()?(bytes>0?"Paused":"Not installed"):state;
     if(busy||!ready&&bytes>0)message+="  "+ModelPack.mb(bytes)+" / "+ModelPack.mb(pack.total);
     if(!message.contentEquals(info.getText()))info.setText(message);
-    info.setTextColor(failed||state.startsWith("Could not")?Ui.ERROR:Ui.MUTED);
+    info.setTextColor(failed||state.startsWith("Could not")?Ui.colors(host).error:Ui.colors(host).muted);
     if(!previous.equals(state)){
      if(!previous.isEmpty()&&!state.isEmpty())info.announceForAccessibility(pack.title+" "+state);
      previous=state;

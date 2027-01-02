@@ -15,14 +15,14 @@ final class DictionaryView {
  private final TextView count;
  private final Button add,archive;
  private final ListView list;
- private final AlertDialog dialog;
+ final LinearLayout view;
  private Map<String,String> entries=Collections.emptyMap();
  private final ArrayList<String> keys=new ArrayList<>();
  private boolean saving;
 
  DictionaryView(Main activity){
   host=activity;p=host.p;store=Lexicon.get(host);
-  LinearLayout body=column();
+  LinearLayout body=column();view=body;
   search=field(body,"Search · لفظ تلاش کریں","");
   archive=new Button(host);Ui.style(archive,false);archive.setText("Previous words · پرانے الفاظ");
   archive.setVisibility(View.GONE);body.addView(archive,-1,-2);
@@ -42,11 +42,11 @@ final class DictionaryView {
     LinearLayout row=(LinearLayout)recycled;
     if(row==null){
      row=column();row.setMinimumHeight(p.dp(56));
-     row.setBackground(Panel.bg(Ui.TONAL,p.dp(14)));
+     row.setBackground(Ui.surface(host,Ui.colors(host).tonal,14));
      row.setScreenReaderFocusable(true);
      label(row,"").setTextSize(17);
      TextView result=label(row,"");
-     result.setTextSize(18);result.setTextColor(0xff83ecd6);
+     result.setTextSize(18);result.setTextColor(Ui.colors(host).ready);
     }
     String key=getItem(i);
     ((TextView)row.getChildAt(0)).setText(key);
@@ -61,24 +61,21 @@ final class DictionaryView {
    public void beforeTextChanged(CharSequence s,int a,int b,int c){}
    public void afterTextChanged(Editable s){filter();}
   });
-  dialog=new AlertDialog.Builder(host).setTitle("Dictionary · اپنی لغت")
-   .setView(body).setNegativeButton("Close",null).setPositiveButton("+ Add word",null).create();
-  dialog.show();
-  Window window=dialog.getWindow();
-  Ui.fitDialog(dialog,host);
-  window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
-  add=dialog.getButton(-1);add.setEnabled(false);
+  LinearLayout actions=new Ui.Actions(host);
+  body.addView(actions,-1,-2);
+  add=p.button(actions,"+ Add word",true,()->edit(null));add.setEnabled(false);
+  body.setFocusableInTouchMode(true);body.requestFocus();
   load();
  }
  private void load(){
-  search.setEnabled(false);add.setEnabled(false);count.setTextColor(Ui.MUTED);
+  search.setEnabled(false);add.setEnabled(false);count.setTextColor(Ui.colors(host).muted);
   count.setText("Loading dictionary…");
   store.io.execute(()->{
    try{
     Map<String,String> data=store.read();
     host.runOnUiThread(()->{if(active()){entries=data;filter();search.setEnabled(true);add.setText("+ Add word");add.setOnClickListener(v->edit(null));add.setEnabled(true);}});
    }catch(SQLiteException e){host.runOnUiThread(()->{if(active()){
-     count.setTextColor(Ui.ERROR);count.setText("Could not open dictionary. Check storage.");
+     count.setTextColor(Ui.colors(host).error);count.setText("Could not open dictionary. Check storage.");
      add.setText("Retry");add.setOnClickListener(v->load());add.setEnabled(true);
     }});}
   });
@@ -93,13 +90,13 @@ final class DictionaryView {
    }catch(SQLiteException e){host.runOnUiThread(()->{saving=false;if(active())count.setText("Could not update. Retry.");});}
   });
  }
- private boolean active(){return dialog.isShowing()&&!host.isFinishing()&&!host.isDestroyed();}
+ private boolean active(){return !host.isFinishing()&&!host.isDestroyed();}
  private LinearLayout column(){
   LinearLayout view=new LinearLayout(host);view.setOrientation(1);
   view.setPadding(p.dp(16),p.dp(8),p.dp(16),p.dp(8));return view;
  }
  private TextView label(LinearLayout view,String text){
-  TextView v=new TextView(host);v.setText(text);v.setTextColor(0xffd5caff);
+  TextView v=new TextView(host);v.setText(text);v.setTextColor(Ui.colors(host).title);
   v.setPadding(0,p.dp(2),0,p.dp(4));view.addView(v,-1,-2);return v;
  }
  private EditText field(LinearLayout view,String hint,String value){
@@ -107,8 +104,10 @@ final class DictionaryView {
   input.setText(value);input.setMinHeight(p.dp(48));input.setSaveEnabled(false);
   view.addView(input,-1,-2);return input;
  }
+ String query(){return search.getText().toString();}
+ void setQuery(String text){search.setText(text);}
  private void filter(){
-  count.setTextColor(Ui.MUTED);
+  count.setTextColor(Ui.colors(host).muted);
   String q=search.getText().toString().trim().toLowerCase(Locale.ROOT);
   keys.clear();
   for(Map.Entry<String,String> e:entries.entrySet())
@@ -150,7 +149,7 @@ final class DictionaryView {
   if(saving)return;
   saving=true;editor.setCancelable(false);
   for(int id:new int[]{-1,-2,-3})if(editor.getButton(id)!=null)editor.getButton(id).setEnabled(false);
-  message.setTextColor(Ui.MUTED);message.setText("Saving…");
+  message.setTextColor(Ui.colors(host).muted);message.setText("Saving…");
   store.io.execute(()->{
    try{
     Map<String,String> data=store.change(old,key,value);
@@ -167,7 +166,7 @@ final class DictionaryView {
      if(!active())return;
      editor.setCancelable(true);
      for(int id:new int[]{-1,-2,-3})if(editor.getButton(id)!=null)editor.getButton(id).setEnabled(true);
-     message.setTextColor(Ui.ERROR);message.setText("Could not save. Check storage and retry.");
+     message.setTextColor(Ui.colors(host).error);message.setText("Could not save. Check storage and retry.");
     });
    }
   });

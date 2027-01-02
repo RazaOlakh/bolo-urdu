@@ -11,6 +11,11 @@ import java.util.ArrayList;
 
 class Panel extends LinearLayout {
  final Context c;
+ final Ui.Palette colors;
+ Runnable onUiChanged=()->{};
+ static Panel active;
+ static String bubbleDraft;
+ String undo;
  final TextView label,preview;
  final Button mic,accept;
  final SharedPreferences prefs;
@@ -21,10 +26,12 @@ class Panel extends LinearLayout {
  Dictation session;
  boolean recordHistory;
  long started;
+ long sessionStarted;
  int failures;
  static long now(){return SystemClock.elapsedRealtime();}
  String draft="",beforeRecording="";
  int generation;
+ private long micTap;
  interface Sink {boolean put(String value);}
  final Sink sink;
  int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
@@ -46,35 +53,35 @@ class Panel extends LinearLayout {
  final Button clear,expand;
  final ProgressBar progress;
  Panel(Context context,Sink output){
-  super(context);c=context;sink=output;prefs=c.getSharedPreferences("words",0);Lexicon.get(c);
-  setBackgroundColor(Ui.BASE);setOrientation(VERTICAL);
+  super(context);c=context;colors=Ui.colors(c);sink=output;prefs=c.getSharedPreferences("words",0);Lexicon.get(c);
+  setBackgroundColor(colors.base);setOrientation(VERTICAL);
   LinearLayout card=new LinearLayout(c);
-  card.setOrientation(VERTICAL);card.setBackground(bg(Ui.CARD,dp(24)));
+  card.setOrientation(VERTICAL);card.setBackground(bg(colors.card,dp(24)));
   card.setPadding(dp(12),dp(12),dp(12),dp(12));addView(card,-1,-2);
-  label=line("Urdu + English",14,Ui.ACCENT);Ui.live(label);
-  preview=line("",19,Ui.TITLE);
-  preview.setHintTextColor(Ui.MUTED);
+  label=line("Urdu + English",14,colors.accent);Ui.live(label);
+  preview=line("",19,colors.title);
+  preview.setHintTextColor(colors.muted);
   preview.setPadding(dp(6),dp(8),dp(6),dp(8));
   preview.setMinHeight(dp(88));preview.setMaxLines(4);
   preview.setTextDirection(TEXT_DIRECTION_FIRST_STRONG);
-  expand=button(row(),"Read full text · مکمل متن",false,()->{
-   if(c instanceof android.app.Activity&&!busy&&!draft.isEmpty())
-    new android.app.AlertDialog.Builder(c).setTitle("Dictation").setMessage(draft).setPositiveButton("Close",null).show();
-  });
+  expand=button(row(),"Read full text · مکمل متن",false,this::fullText);
   progress=new ProgressBar(c,null,android.R.attr.progressBarStyleHorizontal);
   progress.setIndeterminate(true);
   progress.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
   addView(progress,-1,dp(6));
   LinearLayout controls=row();
   clear=button(controls,"Clear",false,this::clearOrCancel);
-  mic=button(controls,"Mic",true,this::listen);
+  mic=button(controls,"Mic",true,()->{
+   long time=now();
+   if(c instanceof Main&&busy&&time-micTap<300)return;
+   micTap=time;listen();
+  });
   accept=button(controls,output==null?"Copy":"Insert",false,()->{
    if(busy||draft.isEmpty())return;
    if(sink!=null){
     if(sink.put(draft))reset();else problem("متن درج نہیں ہوا");
    } else {
-    c.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Bolo",draft));
-    label.setText("کاپی ہو گیا");
+    copy();
    }
   });
   while(getChildCount()>1){
@@ -82,8 +89,29 @@ class Panel extends LinearLayout {
   }
   idle();
  }
+ void copy(){
+  c.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Bolo",draft));
+  // Android 13 and later already provide a clipboard confirmation.
+  if(android.os.Build.VERSION.SDK_INT<33)Toast.makeText(c,"Copied",Toast.LENGTH_SHORT).show();
+ }
+ void fullText(){
+  if(!(c instanceof android.app.Activity)||busy||draft.isEmpty())return;
+  TextView full=new TextView(c);
+  full.setText(draft);full.setTextSize(23);full.setTextColor(colors.title);
+  full.setPadding(dp(20),dp(10),dp(20),dp(10));
+  full.setTextDirection(TEXT_DIRECTION_FIRST_STRONG);full.setTextAlignment(TEXT_ALIGNMENT_TEXT_START);
+  full.setLineSpacing(dp(5),1.2f);full.setTextIsSelectable(true);
+  new android.app.AlertDialog.Builder(c).setTitle("Full text").setView(Ui.scroll(full))
+   .setNeutralButton("Copy",(d,w)->copy()).setPositiveButton("Close",null).show();
+ }
  void clearOrCancel(){
-  if(!busy){reset();return;}
+  if(!busy){
+   if(c instanceof Main){
+    if(undo!=null&&draft.isEmpty()){String cleared=undo;undo=null;showExact(cleared);return;}
+    undo=draft;
+   }
+   reset();return;
+  }
   if(!mic.isEnabled())return;
   draft=beforeRecording;recordHistory=false;end();
   preview.setText(draft);label.setText("Recording cancelled · ریکارڈنگ منسوخ");
@@ -92,7 +120,7 @@ class Panel extends LinearLayout {
   beforeRecording="";clear.setText("Clear");
   mic.setText("Mic");mic.setContentDescription("Mic, start dictation");mic.setEnabled(true);
   preview.setHint("Tap Mic to start\nبولنے کے لیے مائیک دبائیں");
-  progress.setVisibility(GONE);label.setTextColor(Ui.ACCENT);
+  progress.setVisibility(GONE);label.setTextColor(colors.accent);
   updateDraft();
  }
  void updateDraft(){
@@ -101,28 +129,31 @@ class Panel extends LinearLayout {
   expand.setVisibility(hasText&&!busy&&c instanceof android.app.Activity?VISIBLE:GONE);
   preview.setGravity((hasText?Gravity.START:Gravity.CENTER_HORIZONTAL)|Gravity.CENTER_VERTICAL);
   if(!hasText)preview.scrollTo(0,0);
+  onUiChanged.run();
  }
  void recording(){
-  beforeRecording=draft;clear.setText("Cancel");
+  active=this;sessionStarted=now();undo=null;beforeRecording=draft;clear.setText("Cancel");
   busy=true;mic.setText("Stop");mic.setContentDescription("Stop dictation");
-  preview.setHint("");label.setTextColor(Ui.ACCENT);
+  preview.setHint("");label.setTextColor(colors.accent);
   progress.setVisibility(VISIBLE);updateDraft();
   if(c instanceof android.app.Activity)mic.post(()->{if(busy)mic.requestRectangleOnScreen(new android.graphics.Rect(0,0,mic.getWidth(),mic.getHeight()),false);});
  }
- void problem(String text){label.setTextColor(Ui.ERROR);label.setText(text);}
+ void problem(String text){label.setTextColor(colors.error);label.setText(text);}
  void end(){
   if(local!=null){local.cancel();local=null;}
+  if(active==this)active=null;
   generation++;busy=false;phoneReady=false;
   if(recognizer!=null){recognizer.destroy();recognizer=null;}
   idle();
  }
  void reset(){draft="";end();label.setText("Urdu + English");preview.setText("");}
- void show(String raw){
-  draft=Mix.clean(raw,Lexicon.get(c).rules());preview.setText(draft);preview.scrollTo(0,0);
+ void show(String raw){showExact(Mix.clean(raw,Lexicon.get(c).rules()));}
+ void showExact(String text){
+  draft=text;preview.setText(draft);preview.scrollTo(0,0);label.setTextColor(colors.accent);
   label.setText("متن چیک کریں");updateDraft();
  }
  void error(int code){
-  end();label.setTextColor(Ui.ERROR);preview.setText(draft);
+  end();label.setTextColor(colors.error);preview.setText(draft);
   if(code>=101&&code<=106){
    label.setText(new String[]{"Check your Groq API key and access","Groq limit reached · Try later",
     "No clear Urdu or English detected","Groq request failed","Check your internet connection","Microphone unavailable"}[code-101]);return;
@@ -137,7 +168,7 @@ class Panel extends LinearLayout {
  }
  void finishText(){
   session.stop();end();displayDraft();updateDraft();
-  if(draft.isEmpty()){problem("No speech detected · دوبارہ بولیں");return;}
+  if(session.spoken().isEmpty()){problem("No speech detected · دوبارہ بولیں");return;}
   if(recordHistory){
    recordHistory=false;
    Lexicon store=Lexicon.get(c);
@@ -150,6 +181,7 @@ class Panel extends LinearLayout {
  void stopNow(){
   if(!session.active())return;
   session.stop();clear.setEnabled(false);mic.setEnabled(false);mic.setContentDescription("Finishing dictation");label.setText("آخری الفاظ …");
+  onUiChanged.run();
   if(local!=null){if(local.tiny)label.setText("TinyASR …");else if(local.cloud!=null)label.setText("Groq · Transcribing…");else label.setText(local.pack.title+" · Transcribing…");local.stop=true;return;}
   if(recognizer==null){finishText();return;}
   int id=generation;
@@ -165,7 +197,8 @@ class Panel extends LinearLayout {
  }
  void listen(){listen(false);}
  void listen(boolean compare){
-  if(busy){stopNow();return;}
+  if(busy){if(mic.isEnabled())stopNow();return;}
+  if(active!=null&&active!=this){Toast.makeText(c,"Finish the other dictation first",Toast.LENGTH_SHORT).show();return;}
   int engine=engineId();
   ModelPack needed=compare?ModelPack.TINY:OfflineCatalog.find(engine);
   if(needed!=null&&!needed.ready(ModelDialog.folder(c))){

@@ -20,11 +20,11 @@ if($Access){
  $resources="$b\res"
  Copy-Item res $resources -Recurse
  (Get-Content "$resources\drawable\logo.xml" -Raw).Replace('#123342','#382267').Replace('#60EDD0','#F5EEFF') | Set-Content "$resources\drawable\logo.xml" -Encoding utf8NoBOM
- (Get-Content AndroidManifest.xml -Raw).Replace('package="app.bolo.urdumix"','package="app.bolo.urdumix.access"').Replace('android:name=".','android:name="app.bolo.urdumix.').Replace('Bolo Urdu','Bolo 1.26').Replace('Bolo · Append','Bolo 1.26 · Append') | Set-Content $manifestPath -Encoding utf8NoBOM
+ (Get-Content AndroidManifest.xml -Raw).Replace('package="app.bolo.urdumix"','package="app.bolo.urdumix.access"').Replace('android:name=".','android:name="app.bolo.urdumix.').Replace('Bolo Urdu','Bolo 1.27').Replace('Bolo · Append','Bolo 1.27 · Append') | Set-Content $manifestPath -Encoding utf8NoBOM
 }
 & "$tools\aapt2.exe" compile --dir $resources -o "$b\res.zip"
 & "$tools\aapt2.exe" link -I $jar --manifest $manifestPath -o "$b\plain.apk" "$b\res.zip"
-javac -encoding UTF-8 --release 11 -cp "$jar;$off\classes.jar;$off\kotlin.jar" -d "$b\classes" src\TouchGuide.java src\Mix.java src\OldDefaults.java src\HistoryView.java src\Lexicon.java src\DictionaryView.java src\Main.java src\Ui.java src\LayoutRules.java src\Panel.java src\Dictation.java src\Bubble.java src\CursorService.java src\ModelPack.java src\OfflineCatalog.java src\ModelDialog.java src\Tiny.java src\LocalSpeech.java src\Groq.java src\Vault.java src\Polish.java src\Examples.java src\Review.java src\Append.java
+javac -encoding UTF-8 --release 11 -cp "$jar;$off\classes.jar;$off\kotlin.jar" -d "$b\classes" src\TouchGuide.java src\Mix.java src\OldDefaults.java src\HistoryView.java src\Lexicon.java src\DictionaryView.java src\Main.java src\DictateView.java src\Glyph.java src\Ui.java src\LayoutRules.java src\Panel.java src\Dictation.java src\Bubble.java src\CursorService.java src\ModelPack.java src\OfflineCatalog.java src\ModelDialog.java src\Tiny.java src\LocalSpeech.java src\Groq.java src\Vault.java src\Polish.java src\Examples.java src\Review.java src\Append.java
 javac -encoding UTF-8 --release 11 -cp "$b\classes" -d "$b\test" test\Check.java
 java -cp "$b\classes;$b\test" app.bolo.urdumix.Check
 jar cf "$b\program.jar" -C "$b\classes" .

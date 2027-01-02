@@ -6,6 +6,16 @@ Start with the [English](../README.md) or [Urdu](../README.ur.md) user guide. Fo
 
 The maintainer explicitly wants Bolo public. Keep the existing MIT license for original work, bundle attribution with APKs, and review each new dependency separately. Maintain [privacy information](../PRIVACY.md), [both signing fingerprints](../SECURITY.md) and build instructions. Keep user credentials and fixtures outside the public tree. Never upload the parent workspace.
 
+## Bolo 1.27 purple redesign
+
+The maintainer approved the purple handoff. Its dark and light home references establish a transcript card, waveform and circular mic, compact voice selector, keyboard bubble switch and three tabs. The other two images show branding and the overlay in another app. The extracted references stay local. No poster art or demonstration text ships in the APK.
+
+Main owns the tab layout and Settings. DictateView uses Panel for the draft, microphone, copy and clear actions. History and Dictionary are in-page views with their existing SQLite operations. Settings contains Appearance, Keyboard bubble controls and test field, Voice & language with the model catalogue and Groq settings, and Tools with comparison and sample tests. The home selector uses the same saved engine. The full-text viewer keeps text selectable and copies the original draft. There is no playback control because the prior app provides a viewer only.
+
+Ui provides both palettes and the persistent default-dark setting. Theme recreation retains the in-memory draft, tab and dictionary query. Home and bubble share the active Panel recording guard. The bubble retains a draft in memory if direct insertion loses its original field. Clipboard mode still uses Paste. Lexicon schema 3 adds dates to new history entries. Existing entries have an unknown date and remain readable.
+
+Verified on desktop with the [existing test commands](dictation-tests.md#purple-redesign-127), a development build and a signed build. ADB found no test device or emulator. Rendered screenshots, font scaling, rotation, TalkBack, live dictation and direct insertion require device verification.
+
 ## Bolo 1.26 offline model choice
 
 Users want to choose their own offline model after comparing download size and measured Urdu word error rate. Keep a single APK with optional weights. Preserve existing voice IDs and installed files. The [English](../README.md) and [Urdu](../README.ur.md) tables and [measurement notes](dictation-tests.md) describe the same 13-clip desktop sample. Avoid star ratings or inferred accuracy for mixed language speech.

@@ -6,6 +6,7 @@ import android.widget.*;
 public final class Append extends Activity {
  Panel panel;
  @Override public void onCreate(Bundle b){
+  Ui.theme(this);
   super.onCreate(b);
   Intent intent=getIntent();
   CharSequence original=intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);
@@ -16,8 +17,8 @@ public final class Append extends Activity {
   String prefix=original.toString();
   panel=new Panel(this,null);
   panel.setPadding(0,0,0,0);
-  panel.line("Append after selection",20,0xff61e2c7);
-  panel.line("منتخب لفظ برقرار رہے گا۔ صرف نئی آواز منتخب کردہ سروس کو جائے گی۔",16,0xffffffff);
+  panel.line("Append after selection",20,Ui.colors(this).ready);
+  panel.line("منتخب لفظ برقرار رہے گا۔ صرف نئی آواز منتخب کردہ سروس کو جائے گی۔",16,Ui.colors(this).title);
   panel.accept.setText("Append");
   panel.accept.setOnClickListener(v->{
    if(panel.busy||panel.draft.isEmpty())return;
